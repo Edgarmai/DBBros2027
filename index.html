@@ -1479,7 +1479,11 @@
       <h3 style="margin:0;font-size:16px;color:var(--primary);">歡迎加入 DB Bros 全年追蹤</h3>
       <button class="btn-secondary" type="button" onclick="closeModal('profileModal')">稍後再填</button>
     </div>
-    <p style="margin:0 0 12px;font-size:12px;color:var(--text-sub);">請輸入你嘅姓名並揀返所屬團隊，方便自動記錄報數與排行榜。</p>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--text-sub);">請輸入你嘅代理人編號、姓名並揀返所屬團隊，方便自動記錄報數與排行榜。</p>
+    <div class="form-group">
+      <label class="form-label" for="inputAgentNo">代理人編號</label>
+      <input class="form-control" id="inputAgentNo" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 334336">
+    </div>
     <div class="form-group">
       <label class="form-label" for="inputUserName">同事姓名</label>
       <input class="form-control" id="inputUserName" type="text" placeholder="例如：阿明 / Chan Tai Man">
@@ -1503,9 +1507,10 @@
 <div class="modal-backdrop" id="teamConfirmModal" style="z-index:95;">
   <div class="modal-card">
     <h3 style="margin:0 0 8px;font-size:16px;color:var(--primary);">請睇清楚先確認</h3>
-    <p style="margin:0 0 10px;font-size:13px;color:var(--text-main);">團隊一經鎖定就不能更改，請確認姓名同團隊冇揀錯。</p>
+    <p style="margin:0 0 10px;font-size:13px;color:var(--text-main);">團隊一經鎖定就不能更改，請確認代理人編號、姓名同團隊冇揀錯。</p>
     <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;font-weight:700;">
-      <div>姓名：<span id="confirmProfileName"></span></div>
+      <div>代理人編號：<span id="confirmProfileAgentNo"></span></div>
+      <div style="margin-top:4px;">姓名：<span id="confirmProfileName"></span></div>
       <div style="margin-top:4px;">團隊：<span id="confirmProfileTeam"></span></div>
     </div>
     <div style="display:flex;gap:8px;">
@@ -1737,7 +1742,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   function createInitialState() {
     return {
-      user: { name: "", team: "" },
+      user: { name: "", team: "", agentNo: "" },
       goalType: "MDRT",
       customGoalTitle: "自訂全年目標",
       customGoalTarget: 500000,
@@ -1765,7 +1770,9 @@ const firestoreDb = getFirestore(firebaseApp);
     if (saved) {
       var parsed = JSON.parse(saved);
       var init = createInitialState();
-      state.user = Object.assign({ name: "", team: "" }, parsed.user || {});
+      // 舊已登入資料冇 agentNo：補空字串，其餘照舊
+      state.user = Object.assign({ name: "", team: "", agentNo: "" }, parsed.user || {});
+      state.user.agentNo = state.user.agentNo == null ? "" : String(state.user.agentNo).trim();
       if (state.user.team) {
         state.user.team = normalizeTeamName(state.user.team);
       }
@@ -2397,7 +2404,9 @@ const firestoreDb = getFirestore(firebaseApp);
     profileModalDismissed = false;
     var nameEl = document.getElementById("inputUserName");
     var teamEl = document.getElementById("selectUserTeam");
+    var agentEl = document.getElementById("inputAgentNo");
     var modalEl = document.getElementById("profileModal");
+    if (agentEl) agentEl.value = state.user.agentNo || "";
     if (nameEl) nameEl.value = state.user.name || "";
     if (teamEl) teamEl.value = state.user.team || "8422";
     syncProfileTeamLock();
@@ -2417,18 +2426,30 @@ const firestoreDb = getFirestore(firebaseApp);
 
   var pendingProfile = null;
 
-  function requestProfileConfirm(name, team) {
+  function normalizeAgentNo(v) {
+    return String(v == null ? "" : v).trim();
+  }
+
+  function requestProfileConfirm(name, team, agentNo) {
+    agentNo = normalizeAgentNo(agentNo);
+    // 第一次登入（未鎖定團隊）要有代理人編號；舊已登入同事改名時可以留空，保留原本（冇就繼續冇）
+    if (!state.user.team && !agentNo) {
+      showToast("請先輸入你嘅代理人編號");
+      return;
+    }
     if (!name) {
       showToast("請先輸入你嘅姓名");
       return;
     }
     if (state.user.team) {
-      applyProfileData(name, team);
+      applyProfileData(name, team, agentNo);
       return;
     }
-    pendingProfile = { name: name, team: normalizeTeamName(team || "8422") };
+    pendingProfile = { name: name, team: normalizeTeamName(team || "8422"), agentNo: agentNo };
+    var agentEl = document.getElementById("confirmProfileAgentNo");
     var nameEl = document.getElementById("confirmProfileName");
     var teamEl = document.getElementById("confirmProfileTeam");
+    if (agentEl) agentEl.textContent = pendingProfile.agentNo || "（未填）";
     if (nameEl) nameEl.textContent = pendingProfile.name;
     if (teamEl) teamEl.textContent = pendingProfile.team;
     var modalEl = document.getElementById("teamConfirmModal");
@@ -2447,10 +2468,11 @@ const firestoreDb = getFirestore(firebaseApp);
     pendingProfile = null;
     var modalEl = document.getElementById("teamConfirmModal");
     if (modalEl) modalEl.classList.remove("open");
-    applyProfileData(next.name, next.team);
+    applyProfileData(next.name, next.team, next.agentNo);
   };
 
-  function applyProfileData(name, team) {
+  // agentNo 只存本機 state.user.agentNo（localStorage DB_BROS_2026_STATE_V4），唔寫入中央報數
+  function applyProfileData(name, team, agentNo) {
     if (!name) {
       showToast("請先輸入你嘅姓名");
       return false;
@@ -2459,6 +2481,9 @@ const firestoreDb = getFirestore(firebaseApp);
     if (!state.user.team) {
       state.user.team = normalizeTeamName(team || "8422");
     }
+    agentNo = normalizeAgentNo(agentNo);
+    if (agentNo) state.user.agentNo = agentNo;
+    else if (!state.user.agentNo) state.user.agentNo = "";
     profileModalDismissed = false;
     saveState();
     updateHeader();
@@ -2471,18 +2496,22 @@ const firestoreDb = getFirestore(firebaseApp);
   window.saveInlineProfile = function () {
     var nameEl = document.getElementById("inlineUserName");
     var teamEl = document.getElementById("inlineUserTeam");
+    var agentEl = document.getElementById("inlineAgentNo");
     requestProfileConfirm(
       nameEl ? (nameEl.value || "").trim() : "",
-      teamEl ? (teamEl.value || "8422") : "8422"
+      teamEl ? (teamEl.value || "8422") : "8422",
+      agentEl ? agentEl.value : ""
     );
   };
 
   window.saveProfile = function () {
     var nameInput = document.getElementById("inputUserName");
     var teamSelect = document.getElementById("selectUserTeam");
+    var agentInput = document.getElementById("inputAgentNo");
     requestProfileConfirm(
       nameInput ? (nameInput.value || "").trim() : "",
-      teamSelect ? (teamSelect.value || "8422") : "8422"
+      teamSelect ? (teamSelect.value || "8422") : "8422",
+      agentInput ? agentInput.value : ""
     );
   };
 
@@ -2582,21 +2611,25 @@ const firestoreDb = getFirestore(firebaseApp);
     applyPolicyTypeToAmountField();
   };
 
+  // WhatsApp 報數通知「目標」行：自訂目標只寫「自訂目標」，唔顯示同事自己打嘅目標名；QUALIFY 維持 getGoalLabel 寫法
+  function getWhatsAppGoalLabel() {
+    if (state.goalType === "CUSTOM") return "自訂目標";
+    return getGoalLabel();
+  }
+
   function dispatchWhatsAppDirect(report) {
-    var targetName = getGoalLabel();
-    var msg =
-      "[DB Bros 報數通知] " +
-      report.monthLabel +
-      " | " +
-      report.team +
-      " " +
-      report.name +
-      " 報數 1 Case (" +
-      displayPolicyType(report.policyType) +
-      (isFundTransferType(report.policyType) ? ") 預計 PC: " : ") 成交 PC: ") +
-      formatPcAmountForWhatsApp(report.pc) +
-      " | 目標: " +
-      targetName;
+    var targetName = getWhatsAppGoalLabel();
+    var msg = [
+      "*🎉 捕獲最新報單！*",
+      "*[DB Bros 報數通知]*",
+      "名字：" + report.name,
+      "團隊：" + report.team,
+      "報數：1 Case（" + displayPolicyType(report.policyType) + "）",
+      "成交 PC：" + formatPcPlain(report.pc) + " PC",
+      "目標：" + targetName,
+      "",
+      "*大家快點去 App 動態牆給他點讚打氣！🔥*"
+    ].join("\n");
     var groupChannel = "DB Bros Buddy 主群組 + MDRT 群組";
     if (state.goalType === "QUALIFY") groupChannel = "DB Bros Buddy 主群組 + QUALIFY 群組";
     if (state.goalType === "CUSTOM") groupChannel = "DB Bros Buddy 主群組";
@@ -2877,6 +2910,10 @@ const firestoreDb = getFirestore(firebaseApp);
       return { start: new Date(2027, 0, 1), end: new Date(2027, 11, 31), target: 0, targetPending: true };
     }
     // 全年比賽（MDRT 比賽追蹤）：2027年1月1日 - 12月31日
+    // 揀咗自訂目標：目標金額跟前面全年目標設定儲存嘅自訂目標 PC；MDRT／QUALIFY 維持原本金額
+    if (isMdrtContestEvent(ev) && state.goalType === "CUSTOM") {
+      return { start: new Date(2027, 0, 1), end: new Date(2027, 11, 31), target: Math.max(1, Number(state.customGoalTarget) || 500000) };
+    }
     return { start: new Date(2027, 0, 1), end: new Date(2027, 11, 31), target: Number(ev && ev.targetPc) || 750000 };
   }
 
@@ -3127,7 +3164,9 @@ const firestoreDb = getFirestore(firebaseApp);
         return '<option value="' + escapeHtml(t) + '"' + (state.user.team === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
       }).join("");
       quickLoginCard = '<section class="card" style="border:2px solid var(--primary);">' +
-        '<div class="card-title"><span>首次登入・輸入姓名及揀團隊</span><span class="badge badge-gold">必做</span></div>' +
+        '<div class="card-title"><span>首次登入・輸入代理人編號、姓名及揀團隊</span><span class="badge badge-gold">必做</span></div>' +
+        '<div class="form-group"><label class="form-label" for="inlineAgentNo">代理人編號</label>' +
+        '<input class="form-control" id="inlineAgentNo" type="text" inputmode="numeric" autocomplete="off" value="' + escapeHtml(state.user.agentNo || "") + '" placeholder="e.g. 334336"></div>' +
         '<div class="form-group"><label class="form-label" for="inlineUserName">同事姓名</label>' +
         '<input class="form-control" id="inlineUserName" type="text" value="' + escapeHtml(state.user.name || "") + '" placeholder="輸入你嘅姓名"></div>' +
         '<div class="form-group"><label class="form-label" for="inlineUserTeam">所屬團隊</label>' +
