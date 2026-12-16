@@ -1,0 +1,65 @@
+name: Update Manulife FX rates
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Manulife premium exchange rates
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15"
+          : > /tmp/rates.html
+          for url in \
+            "https://www.manulife.com.hk/zh-hk/individual/services/premium-exchange-rate.html" \
+            "https://www.manulife.com.hk/en/individual/services/premium-exchange-rate.html" \
+            "https://www.green-ap.manulife.com.hk/zh-hk/individual/services/premium-exchange-rate.html"; do
+            code=$(curl -sL -A "$UA" -H "Accept: text/html,application/xhtml+xml" -H "Accept-Language: zh-HK,zh;q=0.9,en;q=0.8" -w "%{http_code}" "$url" -o /tmp/try.html || echo 000)
+            echo "$url -> HTTP $code ($(wc -c < /tmp/try.html) bytes)"
+            if [ "$code" = "200" ]; then cp /tmp/try.html /tmp/rates.html; break; fi
+          done
+          python3 - <<'PY'
+          import re,json,html
+          CUR={'USD':(['美元','US Dollar','USD'],7.5,8.1),'CNY':(['人民幣','Renminbi','CNY','RMB'],0.9,1.5),
+          'CAD':(['加元','Canadian Dollar','CAD'],4,7),'GBP':(['英鎊','British Pound','GBP'],8,13),
+          'AUD':(['澳元','Australian Dollar','AUD'],3.5,7),'SGD':(['新加坡元','Singapore Dollar','SGD'],4.5,7.5)}
+          s=open('/tmp/rates.html',encoding='utf-8',errors='ignore').read()
+          text=re.sub(r'<script.*?</script>|<style.*?</style>',' ',s,flags=re.S|re.I)
+          text=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',text)))
+          rates={}
+          for code,(names,lo,hi) in CUR.items():
+              for name in names:
+                  for p in [r'1\s*'+re.escape(name)+r'\s*=\s*(?:港元|HKD|HK\$)?\s*([0-9]+\.[0-9]+)',
+                            re.escape(name)+r'[^0-9]{0,40}?([0-9]+\.[0-9]{2,6})\s*(?:港元|HKD)']:
+                      m=re.search(p,text,re.I)
+                      if m and lo<=float(m.group(1))<=hi:
+                          rates[code]=float(m.group(1));break
+                  if code in rates:break
+          date=None
+          for m in re.finditer(r'(匯率日期|更新日期|生效日期|exchange rate date|as of|updated)[^0-9]{0,30}?((\d{4})[-/年](\d{1,2})[-/月](\d{1,2})|(\d{1,2})/(\d{1,2})/(\d{4}))',text,re.I):
+              date=(f"{m.group(3)}-{int(m.group(4)):02d}-{int(m.group(5)):02d}" if m.group(3)
+                    else f"{m.group(8)}-{int(m.group(7)):02d}-{int(m.group(6)):02d}")
+              break
+          print('parsed date:',date,'rates:',rates)
+          # Fail-safe: only overwrite when ALL six currencies parsed within sane
+          # ranges AND the rate date was read from the page itself. A blocked
+          # (Akamai 403) or partial page leaves rates.json untouched, so the
+          # generator keeps showing the last good rates with their true date.
+          if date and len(rates)==6:
+              json.dump({'date':date,'source':'Manulife premium exchange rate','rates':rates},
+                        open('rates.json','w'),ensure_ascii=False,indent=2)
+              print('rates.json updated')
+          else:
+              print('Incomplete or blocked fetch; keeping existing rates.json unchanged')
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add rates.json || true
+          git diff --cached --quiet || git commit -m "Update Manulife FX rates"
+          git push || true
