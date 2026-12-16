@@ -1568,6 +1568,7 @@ const firestoreDb = getFirestore(firebaseApp);
   var firebaseReady = true;
   var firebaseSyncing = false;
   var COL_REPORTS = "dbbros_reports";
+  var COL_MEMBERS = "dbbros_members";
   var COL_WALL = "dbbros_wall";
   var COL_SETTINGS = "dbbros_settings";
   var SETTINGS_DOC = "shared";
@@ -1894,6 +1895,7 @@ const firestoreDb = getFirestore(firebaseApp);
       id: r.id,
       name: r.name,
       team: normalizeTeamName(r.team),
+      agentNo: normalizeAgentNo(r.agentNo),
       monthIndex: typeof r.monthIndex === "number" ? r.monthIndex : 0,
       monthLabel: r.monthLabel || "",
       policyType: r.policyType || "IFP",
@@ -1949,6 +1951,7 @@ const firestoreDb = getFirestore(firebaseApp);
       id: r.id,
       name: r.name,
       team: normalizeTeamName(r.team),
+      agentNo: normalizeAgentNo(r.agentNo),
       monthIndex: typeof r.monthIndex === "number" ? r.monthIndex : 0,
       monthLabel: r.monthLabel || "",
       policyType: r.policyType || "IFP",
@@ -2012,6 +2015,51 @@ const firestoreDb = getFirestore(firebaseApp);
     }
   }
 
+  // 同事登記表：agentNo 做文件 ID，存姓名＋團隊，方便每月按 agent code 核對修正。
+  // 只寫資料庫，唔影響任何顯示；寫唔到都唔阻報數。
+  async function syncMemberToFirebase() {
+    if (!firebaseReady || !db) return false;
+    var agentNo = normalizeAgentNo(state.user.agentNo);
+    if (!agentNo || !state.user.name || !state.user.team) return false;
+    try {
+      await withTimeout(setDoc(doc(db, COL_MEMBERS, agentNo), {
+        agentNo: agentNo,
+        name: state.user.name,
+        team: normalizeTeamName(state.user.team),
+        updatedAt: Date.now()
+      }, { merge: true }), 8000, "Firestore member");
+      return true;
+    } catch (e) {
+      console.error("Firestore member sync failed", e);
+      return false;
+    }
+  }
+
+  // 舊報數未有 agentNo：本人（姓名＋團隊對得上）開頁／更新身份時自動補返上中央，
+  // 之後每月修正就可以靠 agent code 對齊。只補本人嘅，唔會郁其他同事嘅記錄。
+  var agentBackfillRunning = false;
+  async function backfillOwnAgentNo() {
+    if (agentBackfillRunning || !firebaseReady || !db) return;
+    var agentNo = normalizeAgentNo(state.user.agentNo);
+    if (!agentNo || !state.user.name || !state.user.team) return;
+    var mine = (state.reports || []).filter(function (r) {
+      return r.name === state.user.name &&
+        normalizeTeamName(r.team) === normalizeTeamName(state.user.team) &&
+        normalizeAgentNo(r.agentNo) !== agentNo;
+    });
+    if (!mine.length) return;
+    agentBackfillRunning = true;
+    try {
+      for (var i = 0; i < mine.length; i++) {
+        mine[i].agentNo = agentNo;
+        await syncReportToFirebase(mine[i]);
+      }
+      saveState();
+    } finally {
+      agentBackfillRunning = false;
+    }
+  }
+
   async function syncWallToFirebase(msg) {
     if (!firebaseReady || !db) return false;
     try {
@@ -2052,6 +2100,7 @@ const firestoreDb = getFirestore(firebaseApp);
     } finally {
       firebaseSyncing = false;
     }
+    backfillOwnAgentNo();
   }
 
   function applyRemoteWall(list) {
@@ -2475,7 +2524,7 @@ const firestoreDb = getFirestore(firebaseApp);
     applyProfileData(next.name, next.team, next.agentNo);
   };
 
-  // agentNo 只存本機 state.user.agentNo（localStorage DB_BROS_2026_STATE_V4），唔寫入中央報數
+  // agentNo 除咗存本機，仲會上中央登記表同帶入報數記錄，每月修正靠 agent code 核對；顯示唔變
   function applyProfileData(name, team, agentNo) {
     if (!name) {
       showToast("請先輸入你嘅姓名");
@@ -2490,6 +2539,8 @@ const firestoreDb = getFirestore(firebaseApp);
     else if (!state.user.agentNo) state.user.agentNo = "";
     profileModalDismissed = false;
     saveState();
+    syncMemberToFirebase();
+    backfillOwnAgentNo();
     updateHeader();
     closeModal("profileModal");
     renderCurrentPage();
@@ -2667,6 +2718,7 @@ const firestoreDb = getFirestore(firebaseApp);
       id: "R_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
       name: state.user.name,
       team: normalizeTeamName(state.user.team),
+      agentNo: normalizeAgentNo(state.user.agentNo),
       monthIndex: mIdx,
       monthLabel: (mIdx + 1) + "月",
       policyType: draftPolicyType,
@@ -4064,6 +4116,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   try {
     setupFirebaseListeners();
+    syncMemberToFirebase();
   } catch (e) {
     console.error("Firebase init failed, fallback to localStorage only", e);
     firebaseReady = false;
