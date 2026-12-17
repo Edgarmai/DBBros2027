@@ -8176,118 +8176,134 @@ tax:
    html=html.replace(/（同事姓名）/g,name).replace(/你的保險理財顧問：\s*</g,"你的保險理財顧問："+name+"<").replace(/你的保險理財顧問\s*</g,"你的保險理財顧問："+name+"<");
  }
 
+ if(key==="survey"){
+   html=html.replace('navigator.share({ files: [__svFile], title: "市場調查問卷", text: text })','navigator.share({ files: [__svFile], text: text })')
+            .replace('if (__svBlob && !(navigator.share && navigator.canShare)){','if (__svBlob && !(__svFile && navigator.share && navigator.canShare && navigator.canShare({ files: [__svFile] }))){');
+ }
  if(key!=="survey"){
    var pdfEngine = `<script>
 window.__dbName=${JSON.stringify(name||"")};window.__dbTitle=${JSON.stringify(titles[key])};
 (function(){
-function lines(){
- var out=[];var els=document.querySelectorAll('h1,h2,h3,p,li,.mini p,.warn,td,th,.result,.summary,[class*=result],[class*=summary]');
- var seen=new Set();
- els.forEach(function(e){if(e.closest('.dbtool-bar'))return;var t=(e.innerText||'').trim().replace(/\n+/g,'\n');if(!t||seen.has(t))return;seen.add(t);
-  var tag=e.tagName;out.push({t:t,h:tag==='H1'?2:tag==='H2'?1:tag==='H3'?1:0,li:tag==='LI'});});
- if(window.__dbTitle.indexOf('扣稅')>=0){
-   var txt=document.body.innerText;var keep=[];
-   txt.split('\n').map(function(x){return x.trim()}).filter(Boolean).forEach(function(x){
-     if(/應繳|慳|應課稅|可扣稅|額度|供多|年收入|課稅年度|自願醫保|延期年金|TVC|強積金|只供參考/.test(x)&&keep.indexOf(x)<0)keep.push(x);});
-   out=[{t:'扣稅三寶及薪俸稅計算結果',h:2}].concat(keep.slice(0,60).map(function(x){return{t:x,h:0}}));
- }
- return out;
-}
-function wrap(ctx,text,max){var rows=[];text.split('\n').forEach(function(part){var cur='';for(var ch of part){if(ctx.measureText(cur+ch).width>max&&cur){rows.push(cur);cur=ch}else cur+=ch}rows.push(cur)});return rows}
-function canvases(){
- var items=lines();var pages=[];var W=1240,H=1754,M=90;
- function newPage(){var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#005B2E';x.fillRect(0,0,W,130);x.fillStyle='#fff';x.font='700 44px "Noto Sans TC",sans-serif';x.fillText(window.__dbTitle,M,82);pages.push(c);return{x:x,y:190}}
- var pg=newPage();
- items.forEach(function(it){
-   var size=it.h===2?46:it.h===1?38:30;pg.x.font=(it.h?'700 ':'400 ')+size+'px "Noto Sans TC",sans-serif';
-   var rows=wrap(pg.x,(it.li?'☐ ':'')+it.t,W-M*2);
-   rows.forEach(function(r){if(pg.y>H-150)pg=newPage();pg.x.font=(it.h?'700 ':'400 ')+size+'px "Noto Sans TC",sans-serif';pg.x.fillStyle=it.h?'#005B2E':'#222';pg.x.fillText(r,M,pg.y);pg.y+=size*1.55;});
-   pg.y+=it.h?18:8;
- });
- if(pg.y>H-150)pg=newPage();
- pg.x.font='400 30px "Noto Sans TC",sans-serif';pg.x.fillStyle='#444';
- pg.x.fillText('你的保險理財顧問：'+(window.__dbName||'（同事姓名）'),M,pg.y+40);
- pages.forEach(function(c,i){var x=c.getContext('2d');x.font='400 24px sans-serif';x.fillStyle='#888';x.fillText(window.__dbTitle+'  '+(i+1)+' / '+pages.length,M,H-50)});
- return pages;
-}
-function jpeg(c){return new Promise(function(res,rej){c.toBlob(function(b){b?b.arrayBuffer().then(function(a){res(new Uint8Array(a))},rej):rej()},'image/jpeg',.92)})}
-function pdfBlob(imgs,ws,hs){var enc=new TextEncoder(),parts=[],off={},pos=0;function push(d){if(typeof d==='string')d=enc.encode(d);parts.push(d);pos+=d.length}function obj(n,b){off[n]=pos;push(n+' 0 obj\n');(Array.isArray(b)?b:[b]).forEach(push);push('\nendobj\n')}var n=imgs.length,po=function(i){return 3+i*3};push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+imgs.map(function(_,i){return po(i)+' 0 R'}).join(' ')+' ] /Count '+n+' >>');imgs.forEach(function(img,i){var content='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';obj(po(i),'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(po(i)+2)+' 0 R >> >> /Contents '+(po(i)+1)+' 0 R >>');obj(po(i)+1,['<< /Length '+content.length+' >>\nstream\n',content,'\nendstream']);obj(po(i)+2,['<< /Type /XObject /Subtype /Image /Width '+ws[i]+' /Height '+hs[i]+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n',img,'\nendstream'])});var total=2+n*3,xrefPos=pos,xref='xref\n0 '+(total+1)+'\n0000000000 65535 f \n';for(var i=1;i<=total;i++)xref+=String(off[i]).padStart(10,'0')+' 00000 n \n';push(xref);push('trailer\n<< /Size '+(total+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
-function make(){var cs=canvases();return Promise.all(cs.map(jpeg)).then(function(imgs){return pdfBlob(imgs,cs.map(function(c){return c.width}),cs.map(function(c){return c.height}))})}
-function dl(blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=window.__dbTitle+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
-var cacheFile=null,cacheBlob=null,genPromise=null,bookletPages=null;
+var cacheFile=null,cacheBlob=null,cacheUrl=null,genPromise=null,sharing=false;
 var isBooklet=window.__dbTitle.indexOf('扣稅')<0;
-function makeFrom(cs){return Promise.all(cs.map(jpeg)).then(function(imgs){return pdfBlob(imgs,cs.map(function(c){return c.width}),cs.map(function(c){return c.height}))})}
-function pregenerate(){
-  if(genPromise)return genPromise;
-  var p;
-  if(isBooklet){
-    if(!bookletPages)bookletPages=canvases();
-    p=makeFrom(bookletPages);
-  }else{
-    p=make();
-  }
-  genPromise=p.then(function(blob){
-    cacheBlob=blob;
-    try{cacheFile=new File([blob],window.__dbTitle+'.pdf',{type:'application/pdf'})}catch(e){cacheFile=null}
-    genPromise=null;return blob;
-  }).catch(function(e){genPromise=null;throw e});
-  return genPromise;
+var pdfName=window.__dbTitle+'.pdf';
+function status(msg){var el=document.getElementById('dbtoolStatus');if(el)el.textContent=msg}
+function isIOS(){return /iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent))}
+function isMobile(){return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(navigator.userAgent))}
+function supportsShareFiles(){try{var f=new File(["x"],"x.pdf",{type:"application/pdf"});return !!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}}
+function setBlob(blob){cacheBlob=blob;if(cacheUrl)URL.revokeObjectURL(cacheUrl);cacheUrl=URL.createObjectURL(blob);try{cacheFile=new File([blob],pdfName,{type:"application/pdf"})}catch(e){cacheFile=null}status('✅ PDF 已準備好，撳「WhatsApp 分享 PDF」連檔案揀 send 俾邊個。');return blob}
+function dl(){
+ if(!cacheBlob)return;
+ if(isIOS()){var w=window.open(cacheUrl,'_blank');status(w?'已喺新分頁開啟 PDF，撳分享掣揀「儲存到檔案」，再去 WhatsApp 附上。':'開唔到新分頁，請用 Safari 開呢頁再下載。');return}
+ var a=document.createElement('a');a.href=cacheUrl;a.download=pdfName;document.body.appendChild(a);a.click();a.remove();status('已開始下載「'+pdfName+'」，下載完去 WhatsApp 對話附上。');
+}
+function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement('script');sc.src=src;var to=setTimeout(function(){rej(new Error('載入逾時'))},20000);sc.onload=function(){clearTimeout(to);res()};sc.onerror=function(){clearTimeout(to);rej(new Error('載入失敗'))};document.head.appendChild(sc)})}
+function ensureLibs(){
+ if(window.html2canvas&&window.jspdf)return Promise.resolve();
+ var tries=[["https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js","https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"],["https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js","https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"]];
+ var chain=Promise.reject(new Error('start'));
+ tries.forEach(function(pair){chain=chain.catch(function(){return Promise.all(pair.map(loadScript)).then(function(){if(!window.html2canvas||!window.jspdf)throw new Error('程式不完整')})})});
+ return chain;
+}
+function scalePreview(){
+ document.querySelectorAll('.dbtool-pagewrap').forEach(function(wrap){
+  var pg=wrap.firstElementChild;if(!pg)return;
+  var w=Math.max(280,Math.min((wrap.parentElement.clientWidth||390)-20,640));var sc=w/794;
+  pg.style.transform='scale('+sc+')';wrap.style.width=w+'px';wrap.style.height=(1123*sc)+'px';
+ });
 }
 function showPreview(){
-  if(!isBooklet)return;
-  if(!bookletPages)bookletPages=canvases();
-  var wrap=document.createElement('div');
-  wrap.className='dbtool-preview';
-  wrap.style.cssText='background:#e8f0ea;padding:12px 10px 20px';
-  bookletPages.forEach(function(c,i){
-    var lab=document.createElement('div');
-    lab.textContent='第 '+(i+1)+' / '+bookletPages.length+' 頁';
-    lab.style.cssText='text-align:center;color:#005B2E;font-weight:700;font-size:13px;margin:10px 0 6px';
-    var img=document.createElement('img');
-    img.src=c.toDataURL('image/jpeg',.85);
-    img.alt=window.__dbTitle+' 第'+(i+1)+'頁預覽';
-    img.style.cssText='display:block;width:100%;max-width:640px;height:auto;margin:0 auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);border-radius:4px';
-    wrap.appendChild(lab);wrap.appendChild(img);
+ if(!isBooklet)return;
+ var pages=[].slice.call(document.querySelectorAll('.page'));
+ if(!pages.length)return;
+ var wrap=document.createElement('div');wrap.className='dbtool-preview';wrap.style.cssText='background:#e8f0ea;padding:12px 10px 20px';
+ pages.forEach(function(pg,i){
+  var lab=document.createElement('div');lab.textContent='第 '+(i+1)+' / '+pages.length+' 頁';
+  lab.style.cssText='text-align:center;color:#005B2E;font-weight:700;font-size:13px;margin:10px 0 6px';
+  var holder=document.createElement('div');holder.className='dbtool-pagewrap';
+  holder.style.cssText='position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;border-radius:4px';
+  pg.style.cssText+=';width:794px;height:1123px;min-height:1123px;overflow:hidden;transform-origin:top left;position:absolute;left:0;top:0;margin:0';
+  holder.appendChild(pg);wrap.appendChild(lab);wrap.appendChild(holder);
+ });
+ var bars=document.querySelectorAll('.dbtool-bar');var last=bars[bars.length-1];
+ if(last&&last.parentNode)last.parentNode.insertBefore(wrap,last.nextSibling);else document.body.appendChild(wrap);
+ scalePreview();window.addEventListener('resize',scalePreview);
+}
+function bookletPdf(){
+ return ensureLibs().then(function(){
+  var pages=[].slice.call(document.querySelectorAll('.page'));
+  var pdf=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+  var chain=Promise.resolve();
+  pages.forEach(function(pg,i){
+   chain=chain.then(function(){
+    status('生成緊 PDF：第 '+(i+1)+' 頁／共 '+pages.length+' 頁…');
+    return html2canvas(pg,{scale:isMobile()?2:3,useCORS:true,backgroundColor:"#ffffff",logging:false,imageTimeout:0,width:794,height:1123,windowWidth:794,windowHeight:1123,x:0,y:0,scrollX:0,scrollY:0,
+     onclone:function(doc,el){var st=doc.createElement("style");st.textContent="html,body,*{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}";doc.head.appendChild(st);if(el){el.style.transform="none";el.style.position="static";el.style.width="794px";el.style.height="1123px";el.style.overflow="hidden"}}});
+   }).then(function(canvas){if(i>0)pdf.addPage();pdf.addImage(canvas.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);canvas.width=0;canvas.height=0});
   });
-  document.querySelectorAll('.page').forEach(function(p){p.style.display='none'});
-  var bar=document.querySelector('.dbtool-bar');
-  if(bar&&bar.parentNode)bar.parentNode.insertBefore(wrap,bar.nextSibling);
-  else document.body.appendChild(wrap);
+  return chain.then(function(){return pdf.output("blob")});
+ });
+}
+function taxLines(){
+ var txt=document.body.innerText,keep=[];
+ txt.split('\\n').map(function(x){return x.trim()}).filter(Boolean).forEach(function(x){if(/應繳|慳|應課稅|可扣稅|額度|供多|年收入|課稅年度|自願醫保|延期年金|TVC|強積金|只供參考/.test(x)&&keep.indexOf(x)<0)keep.push(x)});
+ return ['扣稅三寶及薪俸稅計算結果'].concat(keep.slice(0,60)).concat(['你的保險理財顧問：'+(window.__dbName||'（同事姓名）')]);
+}
+function taxPdf(){
+ var c=document.createElement('canvas');c.width=1240;c.height=1754;var x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,1240,1754);x.fillStyle='#005B2E';x.fillRect(0,0,1240,130);
+ x.fillStyle='#fff';x.font='700 44px "Noto Sans TC",sans-serif';x.fillText(window.__dbTitle,90,82);
+ var y=200;x.fillStyle='#222';
+ taxLines().forEach(function(t){var size=t.indexOf('計算結果')>=0?42:30;x.font=(size>30?'700 ':'400 ')+size+'px "Noto Sans TC",sans-serif';
+  var cur='';for(var ch of t){if(x.measureText(cur+ch).width>1060&&cur){if(y<1650)x.fillText(cur,90,y);y+=size*1.55;cur=ch}else cur+=ch}
+  if(y<1650)x.fillText(cur,90,y);y+=size*1.7;});
+ return ensureLibs().then(function(){var pdf=new jspdf.jsPDF({unit:"mm",format:"a4"});pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);return pdf.output("blob")});
+}
+function pregenerate(){
+ if(genPromise)return genPromise;
+ status('生成緊 PDF，請等狀態顯示「已準備好」…');
+ genPromise=Promise.resolve().then(function(){return isBooklet?bookletPdf():taxPdf()}).then(setBlob).catch(function(e){status('⚠ PDF 生成唔到：'+(e&&e.message?e.message:e)+'。請檢查網絡再試，或者用 Safari 開呢頁。');throw e}).then(function(b){genPromise=null;return b},function(e){genPromise=null;throw e});
+ return genPromise;
 }
 window.dbDownloadPdf=function(btn){
-  if(cacheBlob){dl(cacheBlob);return}
-  btn.disabled=true;btn.textContent='生成緊 PDF…';
-  pregenerate().then(dl).catch(function(){alert('PDF 生成唔到，請用列印另存 PDF');window.print()})
-  .then(function(){btn.disabled=false;btn.textContent='下載 PDF'});
+ if(cacheBlob){dl();return}
+ btn.disabled=true;pregenerate().then(function(){dl()}).catch(function(){}).then(function(){btn.disabled=false});
 };
 window.dbSharePdf=function(btn){
-  if(cacheFile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[cacheFile]})){
-    navigator.share({files:[cacheFile],title:window.__dbTitle,text:'你好，呢份係'+window.__dbTitle+'，請查收附件 PDF。'})
-    .catch(function(e){if(!(e&&e.name==='AbortError'))alert('分享唔到，請再撳一次 WhatsApp 分享 PDF')});
-    return;
-  }
-  if(cacheBlob&&!(navigator.share&&navigator.canShare)){
-    dl(cacheBlob);
-    alert('呢部裝置唔支援直接分享檔案，PDF 已下載。開 WhatsApp 後撳附件，揀返啱啱下載嘅 PDF 傳送。');
-    return;
-  }
-  btn.textContent='準備緊 PDF…';
-  pregenerate().then(function(){btn.textContent='WhatsApp 分享 PDF';alert('PDF 準備好，再撳一次 WhatsApp 分享 PDF 就會連 PDF 揀 send 俾邊個。')})
-  .catch(function(){btn.textContent='WhatsApp 分享 PDF';alert('PDF 生成唔到，請先下載 PDF 再手動附件傳送')});
+ if(sharing)return;
+ if(!cacheBlob||!cacheFile){status('PDF 生成緊，請等「已準備好」再撳分享。');pregenerate().catch(function(){});return}
+ if(!supportsShareFiles()){
+  if(/Android/i.test(navigator.userAgent)){dl();status('⚠ 呢部裝置唔支援直接分享檔案，已自動下載 PDF，請去 WhatsApp 對話附上。')}
+  else{status('⚠ 呢個瀏覽器唔支援直接分享檔案（WhatsApp 內置瀏覽器常見）。請撳右上角「…」用 Safari 開呢頁，再撳分享；或者撳「下載 PDF」儲存後去 WhatsApp 附上。');dl()}
+  return;
+ }
+ var file=cacheFile;
+ var isAndroid=/Android/i.test(navigator.userAgent);
+ var asciiFile=new File([cacheBlob],"db-bros-tool.pdf",{type:"application/pdf"});
+ var text='你好，呢份係'+window.__dbTitle+'，請查收附件 PDF。';
+ var attempts=isAndroid?[{files:[file],text:text},{files:[file]},{files:[asciiFile]}]:(isMobile()?[{files:[file],text:text}]:[{files:[file]}]);
+ if(isAndroid){attempts=attempts.filter(function(p){try{return !navigator.canShare||navigator.canShare(p)}catch(e){return false}});if(!attempts.length){dl();status('⚠ 唔支援直接分享檔案，已下載 PDF，請去 WhatsApp 附上。');return}}
+ sharing=true;status('開啟緊分享選單，請揀 WhatsApp 再揀客戶，PDF 會連檔案一齊 send…');
+ var done=function(){sharing=false};
+ var tryNext=function(i){
+  if(i>=attempts.length){done();if(isAndroid){dl();status('⚠ 分享唔到，已自動下載 PDF，請去 WhatsApp 附上。')}else status('⚠ 分享唔到，呢個瀏覽器可能擋咗分享。請用 Safari 開呢頁再試，或者下載 PDF 後附上。');return}
+  var pr;try{pr=navigator.share(attempts[i])}catch(e){tryNext(i+1);return}
+  pr.then(function(){done();status('✅ 已開啟分享選單，揀 WhatsApp 客戶就連 PDF 一齊 send 到。')}).catch(function(e){
+   if(e&&e.name==='AbortError'){done();status('已取消分享。想 send 就再撳「WhatsApp 分享 PDF」。');return}
+   tryNext(i+1);
+  });
+ };
+ tryNext(0);
 };
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){showPreview();pregenerate().catch(function(){})});
-else{showPreview();pregenerate().catch(function(){})}
-if(!isBooklet){
-  var __t=null;
-  document.addEventListener('input',function(){cacheFile=null;cacheBlob=null;clearTimeout(__t);__t=setTimeout(function(){pregenerate().catch(function(){})},700)});
-  document.addEventListener('change',function(){cacheFile=null;cacheBlob=null;clearTimeout(__t);__t=setTimeout(function(){pregenerate().catch(function(){})},700)});
-}
+function init(){try{showPreview()}catch(e){status('預覽顯示唔到：'+e.message)}pregenerate().catch(function(){})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+if(!isBooklet){var t=null;var refresh=function(){cacheFile=null;cacheBlob=null;clearTimeout(t);t=setTimeout(function(){pregenerate().catch(function(){})},700)};document.addEventListener('input',refresh);document.addEventListener('change',refresh)}
 })();
 <\/script>`;
    var bar='<div class="dbtool-bar" style="position:sticky;top:0;z-index:999;background:#005B2E;padding:10px;display:flex;gap:8px;flex-wrap:wrap">'
      +'<button onclick="dbDownloadPdf(this)" style="flex:1;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:800;background:#fff;color:#005B2E;cursor:pointer">下載 PDF</button>'
      +'<button onclick="dbSharePdf(this)" style="flex:1;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:800;background:#25D366;color:#fff;cursor:pointer">WhatsApp 分享 PDF</button></div>'
-     +'<div class="dbtool-bar" style="background:#FFF7E0;color:#6b5410;font-size:13px;padding:8px 12px">下面係 PDF 預覽，撳 WhatsApp 分享 PDF 會連 PDF 開分享選單，揀 WhatsApp 再揀 send 俾邊個。</div>'
+     +'<div class="dbtool-bar" style="background:#FFF7E0;color:#6b5410;font-size:13px;padding:8px 12px">下面係 PDF 預覽（A4 逐頁）。<span id="dbtoolStatus">生成緊 PDF…</span></div>'
      +'<style>@media print{.dbtool-bar{display:none!important}}</style>';
    if(!/name=["']viewport/.test(html))html=html.replace(/<head[^>]*>/i,function(m){return m+'<meta name="viewport" content="width=device-width, initial-scale=1">'});
    html=html.replace(/<body[^>]*>/i,function(m){return m+bar;});
