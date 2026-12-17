@@ -8171,7 +8171,7 @@ tax:
  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
  var html=new TextDecoder("utf-8").decode(bytes);
  var name="";
- try{var st=JSON.parse(localStorage.getItem("DB_BROS_2026_STATE_V4")||"{}"); name=(st.user&&st.user.name)||""; if(name&&st.user&&st.user.team)name=name+"（"+st.user.team+"）";}catch(e){}
+ try{var st=JSON.parse(localStorage.getItem("DB_BROS_2026_STATE_V4")||"{}"); name=(st.user&&st.user.name)||"";}catch(e){}
  if(name){
    html=html.replace(/（同事姓名）/g,name).replace(/你的保險理財顧問：\s*</g,"你的保險理財顧問："+name+"<").replace(/你的保險理財顧問\s*</g,"你的保險理財顧問："+name+"<");
  }
