@@ -1425,6 +1425,51 @@
     margin-left: 0.7em;
   }
 
+
+  /* ===== iPad / desktop responsive (2026-12-17): phone layout unchanged ===== */
+  @media (min-width: 768px) {
+    .mobile-shell { max-width: 960px; }
+    .bottom-nav { max-width: 960px; padding: 8px 12px 12px; }
+    .top-header { padding: 18px 24px 14px; }
+    .logo-box { width: 64px; height: 66px; }
+    .brand-titles h1 { font-size: 20px; }
+    .brand-titles p { font-size: 13.5px; }
+    .icon-btn { font-size: 13.5px; padding: 8px 13px; }
+    .user-strip { font-size: 14px; margin-top: 12px; padding-top: 11px; }
+    .quote-mini-btn { font-size: 13px; padding: 5px 14px; }
+    .main-content {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 16px;
+      padding: 18px 20px 104px;
+    }
+    .main-content > .card { min-width: 0; padding: 18px; }
+    /* Home: goal + quick report side by side, latest reports full width.
+       Tools: single section full width. Other 3-card pages: last card full width. */
+    .main-content > .card:nth-child(3):last-child { grid-column: 1 / -1; }
+    .main-content > .card:only-child { grid-column: 1 / -1; }
+    .card-title { font-size: 17.5px; }
+    .form-label { font-size: 13.5px; }
+    .form-control { font-size: 15.5px; padding: 12px 14px; }
+    .type-pill { font-size: 14.5px; padding: 11px 6px; }
+    .btn-primary { font-size: 16px; padding: 14px; }
+    .goal-name { font-size: 13.5px; }
+    .goal-sub, .stat-lbl, .report-meta { font-size: 12px; }
+    .stat-val, .report-pc { font-size: 15.5px; }
+    .progress-meta, .report-who { font-size: 14px; }
+    .nav-btn { font-size: 13px; }
+    .nav-icon { font-size: 20px; }
+    .modal-card { max-width: 560px; }
+    .tools-grid { gap: 14px !important; }
+  }
+  @media (min-width: 900px) {
+    .tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  }
+  @media (min-width: 1100px) {
+    .mobile-shell { max-width: 1080px; }
+    .bottom-nav { max-width: 1080px; }
+  }
 </style>
 </head>
 <body>
@@ -4070,15 +4115,15 @@ const firestoreDb = getFirestore(firebaseApp);
 
 
   function renderToolsPage() {
-    return '<section class="card"><div class="card-title"><span>實用工具</span></div>'
+    return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 6 項</span></div>'
       + '<p style="color:var(--text-sub);font-size:13px;margin:0 0 14px;">揀選工具開始使用，客戶資料只喺你部裝置處理，唔會保留。</p>'
-      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">▤</div><div><div style="font-size:12px;color:var(--text-sub);">保單工具</div><div style="font-size:17px;font-weight:800;line-height:1.3;">Policy Review 保單摘要生成器</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">上載客戶宏利保單報告，自動生成客戶版保單摘要 PDF，俾客人睇或者做保單檢視。</p><button type="button" onclick="openPolicyReviewTool()" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">☑</div><div><div style="font-size:12px;color:var(--text-sub);">客戶問卷</div><div style="font-size:17px;font-weight:800;line-height:1.3;">市場調查問卷</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">同客人做財務狀況調查，入完即出報告，方便跟進規劃傾談。</p><button type="button" onclick="openDbTool(\'survey\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><span style="float:right;background:#005B2E;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;">新加入</span><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">▦</div><div><div style="font-size:12px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:17px;font-weight:800;line-height:1.3;">入院小貼士</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">入院前帶齊文件同個人物品，一頁清單，入院前 send 俾客人一對一。</p><button type="button" onclick="openDbTool(\'admission\')" style="display:block;width:100%;border:0;cursor:pointer;background:#005B2E;color:#fff;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><span style="float:right;background:#005B2E;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;">新加入</span><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">⌁</div><div><div style="font-size:12px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:17px;font-weight:800;line-height:1.3;">大腸鏡檢查須知及餐單</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">照腸鏡前食得唔食得對照表，加檢查前三日預設餐單，客人照住準備。</p><button type="button" onclick="openDbTool(\'colonoscopy\')" style="display:block;width:100%;border:0;cursor:pointer;background:#005B2E;color:#fff;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">⛨</div><div><div style="font-size:12px;color:var(--text-sub);">索償支援</div><div style="font-size:17px;font-weight:800;line-height:1.3;">索償文件清單</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">住院、門診手術、政府醫院、危疾、意外逐類列明要交咩文件，新同事都跟到。</p><button type="button" onclick="openDbTool(\'claims\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
-      + '<div style="border:1.5px solid #CFE3D6;border-radius:20px;padding:16px;background:#fff;"><div style="display:flex;gap:10px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#005B2E;flex:none;">▤</div><div><div style="font-size:12px;color:var(--text-sub);">計算工具</div><div style="font-size:17px;font-weight:800;line-height:1.3;">扣稅三寶及薪俸稅計算機</div></div></div><p style="font-size:13px;color:var(--text-sub);line-height:1.55;margin:10px 0 12px;">自願醫保、年金、TVC 連薪俸稅一齊計，即時睇到慳幾多稅同額度餘額。</p><button type="button" onclick="openDbTool(\'tax\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:13px;border-radius:14px;font-size:15px;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div class="tools-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">▤</div><div><div style="font-size:11px;color:var(--text-sub);">保單工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">Policy Review 保單摘要生成器</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">上載客戶宏利保單報告，自動生成客戶版保單摘要 PDF，俾客人睇或者做保單檢視。</p><button type="button" onclick="openPolicyReviewTool()" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">☑</div><div><div style="font-size:11px;color:var(--text-sub);">客戶問卷</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">市場調查問卷</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">同客人做財務狀況調查，入完即出報告，方便跟進規劃傾談。</p><button type="button" onclick="openDbTool(\'survey\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><span style="float:right;background:#005B2E;color:#fff;border-radius:999px;padding:2px 7px;font-size:10.5px;margin-left:4px;font-weight:800;">新加入</span><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">▦</div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">入院小貼士</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">入院前帶齊文件同個人物品，一頁清單，入院前 send 俾客人一對一。</p><button type="button" onclick="openDbTool(\'admission\')" style="display:block;width:100%;border:0;cursor:pointer;background:#005B2E;color:#fff;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><span style="float:right;background:#005B2E;color:#fff;border-radius:999px;padding:2px 7px;font-size:10.5px;margin-left:4px;font-weight:800;">新加入</span><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">⌁</div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">大腸鏡檢查須知及餐單</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">照腸鏡前食得唔食得對照表，加檢查前三日預設餐單，客人照住準備。</p><button type="button" onclick="openDbTool(\'colonoscopy\')" style="display:block;width:100%;border:0;cursor:pointer;background:#005B2E;color:#fff;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">⛨</div><div><div style="font-size:11px;color:var(--text-sub);">索償支援</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">索償文件清單</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">住院、門診手術、政府醫院、危疾、意外逐類列明要交咩文件，新同事都跟到。</p><button type="button" onclick="openDbTool(\'claims\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;">▤</div><div><div style="font-size:11px;color:var(--text-sub);">計算工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">扣稅三寶及薪俸稅計算機</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">自願醫保、年金、TVC 連薪俸稅一齊計，即時睇到慳幾多稅同額度餘額。</p><button type="button" onclick="openDbTool(\'tax\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '</div>'
       + '<div style="background:#E3F0E7;border-radius:16px;padding:14px;margin-top:12px;font-size:13px;line-height:1.65;color:#234434;">'
       + '<div style="font-weight:800;color:#005B2E;margin-bottom:4px;">🔒 客戶資料點處理？</div>'
