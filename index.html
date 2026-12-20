@@ -1504,6 +1504,7 @@
         <div class="brand-titles">
           <h1>DB Bros 全年業績追蹤平台</h1>
           <p id="headerSubtitle">12 個月衝刺・支援 100+ 同事同步追蹤</p>
+          <p id="headerVersion" style="font-size:9px;opacity:.55;margin-top:2px;letter-spacing:.3px;"></p>
         </div>
       </div>
       <div class="header-actions">
@@ -4364,7 +4365,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261220-1115";
+  var APP_VERSION = "20261220-1118";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
@@ -4395,6 +4396,8 @@ const firestoreDb = getFirestore(firebaseApp);
       keys.forEach(function (k) { caches.delete(k); });
     }).catch(function () {});
   }
+  var versionEl = document.getElementById("headerVersion");
+  if (versionEl) versionEl.textContent = "v" + APP_VERSION;
   checkForUpdate();
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) checkForUpdate();
