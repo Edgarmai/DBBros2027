@@ -791,6 +791,8 @@
   .daily-text { font-size:15px; line-height:1.7; color:var(--text-main); }
   .daily-script { background:#fff7ed; border:1px solid #fed7aa; border-radius:14px; padding:12px 14px; font-size:15px; line-height:1.7; }
   .daily-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:16px; }
+  .daily-date-nav button:disabled { opacity:.35; cursor:default; }
+  .daily-done-btn:disabled { opacity:.55; cursor:default; }
   .daily-done-btn.done { background:#E3F0E7 !important; color:#005B2E !important; border:1.5px solid #005B2E !important; }
   .daily-streak { text-align:center; font-size:12px; color:var(--text-sub); margin-top:10px; }
 
@@ -1548,9 +1550,9 @@
       <button class="btn-secondary" type="button" onclick="closeModal('dailySecretModal')">關閉</button>
     </div>
     <div class="daily-date-nav">
-      <button type="button" onclick="shiftDailySecret(-1)" aria-label="上一日">‹</button>
+      <button type="button" id="dailyPrevBtn" onclick="shiftDailySecret(-1)" aria-label="上一日">‹</button>
       <input type="date" id="dailySecretDate" min="2027-01-01" max="2027-12-31" onchange="pickDailySecretDate(this.value)">
-      <button type="button" onclick="shiftDailySecret(1)" aria-label="下一日">›</button>
+      <button type="button" id="dailyNextBtn" onclick="shiftDailySecret(1)" aria-label="下一日">›</button>
     </div>
     <div id="dailySecretBody"></div>
   </div>
@@ -2542,10 +2544,17 @@ const firestoreDb = getFirestore(firebaseApp);
   function dailyKey(d) {
     return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
   }
+  // 只可以睇當日或之前，之後日期唔俾睇；未到2027時以1月1日為「今日」方便試用
+  function dailyMaxDate() {
+    var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    if (t < new Date(2027,0,1)) return new Date(2027,0,1);
+    if (t > new Date(2027,11,31)) return new Date(2027,11,31);
+    return t;
+  }
   function dailyClamp(d) {
-    var start = new Date(2027,0,1), end = new Date(2027,11,31);
+    var start = new Date(2027,0,1), max = dailyMaxDate();
     if (d < start) return new Date(2027,0,1);
-    if (d > end) return new Date(2027,11,31);
+    if (d > max) return max;
     return d;
   }
   function dailyIndex(d) {
@@ -2563,7 +2572,12 @@ const firestoreDb = getFirestore(firebaseApp);
     var body = document.getElementById("dailySecretBody");
     var dateEl = document.getElementById("dailySecretDate");
     if (!body || !dailySecretDate) return;
-    if (dateEl) dateEl.value = dailyKey(dailySecretDate);
+    if (dateEl) { dateEl.max = dailyKey(dailyMaxDate()); dateEl.value = dailyKey(dailySecretDate); }
+    var isToday = dailyKey(dailySecretDate) === dailyKey(dailyMaxDate());
+    var prevBtn = document.getElementById("dailyPrevBtn");
+    var nextBtn = document.getElementById("dailyNextBtn");
+    if (prevBtn) prevBtn.disabled = dailyIndex(dailySecretDate) <= 0;
+    if (nextBtn) nextBtn.disabled = isToday;
     var idx = dailyIndex(dailySecretDate);
     var e = DAILY_SECRETS[idx];
     var wd = (dailySecretDate.getDay() + 6) % 7;
@@ -2578,7 +2592,9 @@ const firestoreDb = getFirestore(firebaseApp);
       '<div class="daily-label">開口一句</div><div class="daily-script">' + escapeHtml(e[4]) + '</div>' +
       '<div class="daily-actions">' +
         '<button class="btn-secondary" type="button" onclick="copyDailyScript()">複製開口一句</button>' +
-        '<button class="btn-primary daily-done-btn' + (done ? ' done' : '') + '" type="button" onclick="toggleDailyDone()">' + (done ? '✓ 今日完成' : '今日完成') + '</button>' +
+        (isToday
+          ? '<button class="btn-primary daily-done-btn' + (done ? ' done' : '') + '" type="button" onclick="toggleDailyDone()">' + (done ? '✓ 今日完成' : '今日完成') + '</button>'
+          : '<button class="btn-primary daily-done-btn' + (done ? ' done' : '') + '" type="button" disabled>' + (done ? '✓ 已完成' : '只限當日完成') + '</button>') +
       '</div>' +
       (streak > 0 ? '<div class="daily-streak">已連續完成 ' + streak + ' 日</div>' : '');
   }
@@ -2597,7 +2613,9 @@ const firestoreDb = getFirestore(firebaseApp);
   window.pickDailySecretDate = function (v) {
     if (!v) return;
     var p = v.split("-");
-    dailySecretDate = dailyClamp(new Date(Number(p[0]), Number(p[1])-1, Number(p[2])));
+    var picked = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+    if (picked > dailyMaxDate()) showToast("未到嗰日，之後嘅秘訣唔可以預先睇");
+    dailySecretDate = dailyClamp(picked);
     renderDailySecret();
   };
   window.copyDailyScript = function () {
@@ -2617,6 +2635,7 @@ const firestoreDb = getFirestore(firebaseApp);
   };
   window.toggleDailyDone = function () {
     if (!dailySecretDate) return;
+    if (dailyKey(dailySecretDate) !== dailyKey(dailyMaxDate())) { showToast("「今日完成」只可以喺當日撳，唔可以補返"); return; }
     var done = dailyDoneMap();
     var k = dailyKey(dailySecretDate);
     if (done[k]) delete done[k]; else done[k] = true;
