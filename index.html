@@ -1582,7 +1582,9 @@
     <div class="form-group">
       <label class="form-label" for="selectUserTeam">所屬團隊</label>
       <select class="form-control" id="selectUserTeam">
-        <option value="8422">8422</option>
+        <option value="Dennis Direct">Dennis Direct</option>
+        <option value="Popeye Direct">Popeye Direct</option>
+        <option value="Winnie Branch">Winnie Branch</option>
         <option value="Bon Direct">Bon Direct</option>
         <option value="CCG">CCG</option>
         <option value="OCL">OCL</option>
@@ -4048,12 +4050,12 @@ const firestoreDb = getFirestore(firebaseApp);
     }).join("");
 
     var yearTarget = getTargetAmount();
-    var yearActivePc = getTotalVerifiedAll() > 0 ? getTotalVerifiedAll() : getTotalReportedPC();
+    var yearActivePc = getMyReportedPC();
     var yearPct = Math.min(100, Math.round((yearActivePc / yearTarget) * 100));
     var yearBadge = getChaseBadge(yearActivePc, yearTarget);
 
     var monthTotals = new Array(12).fill(0);
-    state.reports.forEach(function (r) {
+    myReports().forEach(function (r) {
       var idx = typeof r.monthIndex === "number" ? r.monthIndex : 0;
       monthTotals[idx] += Number(r.pc) || 0;
     });
@@ -4369,7 +4371,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1558";
+  var APP_VERSION = "20261221-1601";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
