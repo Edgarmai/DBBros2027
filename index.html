@@ -3190,9 +3190,10 @@ const firestoreDb = getFirestore(firebaseApp);
   };
 
   window.selectSummaryTeam = function (team) {
-    if (team === "BON_DISTRICT") {
-      state.selectedSummaryTeam = "BON_DISTRICT";
-      state.bonDistrictExpanded = !state.bonDistrictExpanded;
+    if (team === "BON_DISTRICT" || team === "DISTRICT_8422") {
+      var wasOpen = state.selectedSummaryTeam === team && state.bonDistrictExpanded;
+      state.selectedSummaryTeam = team;
+      state.bonDistrictExpanded = !wasOpen;
       if (!state.bonDistrictExpanded) {
         state.selectedBonSubTeam = "ALL";
       }
@@ -3206,7 +3207,7 @@ const firestoreDb = getFirestore(firebaseApp);
   };
 
   window.selectBonSubTeam = function (subTeam) {
-    state.selectedSummaryTeam = "BON_DISTRICT";
+    if (state.selectedSummaryTeam !== "DISTRICT_8422") state.selectedSummaryTeam = "BON_DISTRICT";
     state.bonDistrictExpanded = true;
     state.selectedBonSubTeam = subTeam;
     saveState();
@@ -4137,37 +4138,67 @@ const firestoreDb = getFirestore(firebaseApp);
       return teamPc(team);
     }
 
+    var DISTRICTS = [
+      { id: "DISTRICT_8422", label: "8422", teams: ["Dennis Direct", "Popeye Direct", "Winnie Branch"] },
+      { id: "BON_DISTRICT", label: "8426", teams: ["Bon Direct", "CCG", "OCL", "WTC"] }
+    ];
+    function districtList(d) {
+      return state.reports.filter(function (r) { return d.teams.indexOf(normalizeTeamName(r.team)) !== -1; });
+    }
+    function quotaNote(team) {
+      return team === "Dennis Direct" ? "Position quota（成個 DB Bros）" :
+        team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" :
+        team === "Bon Direct" ? "Position quota（成個 8426）" : "Position quota";
+    }
+    function subPanelHtml(d) {
+      if (!(state.selectedSummaryTeam === d.id && state.bonDistrictExpanded)) return "";
+      var chips = d.teams.map(function (team) {
+        var list = state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; });
+        var active = state.selectedBonSubTeam === team;
+        return '<button type="button" class="sub-team-chip ' + (active ? "active" : "") + '" onclick="selectBonSubTeam(\'' + escapeHtml(team) + '\')">' +
+          '<div style="font-weight:800;font-size:13px;">' + escapeHtml(team) + '</div>' +
+          '<div style="font-size:11px;color:var(--text-sub);">' + formatPcAmount(teamPc(team)) + '・' + list.length + ' Cases</div>' +
+        '</button>';
+      }).join("");
+      var sel = state.selectedBonSubTeam;
+      var quotaHtml = "";
+      if (d.teams.indexOf(sel) !== -1) {
+        var quota = TEAM_QUOTA[sel] || 0;
+        var done = quotaPc(sel);
+        var gap = Math.max(0, quota - done);
+        var pct = quota > 0 ? Math.min(100, Math.round(done / quota * 100)) : 0;
+        quotaHtml = '<div style="margin-top:10px;font-size:11.5px;color:var(--text-sub);">' + escapeHtml(sel) + '・' + quotaNote(sel) + '：' + formatPcAmount(quota) + '・已做 ' + formatPcAmount(done) + '（' + pct + '%）・爭 ' + formatPcAmount(gap) + '</div>' +
+          '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div>';
+      }
+      return '<div class="sub-group-panel"><div style="font-size:12.5px;font-weight:800;color:var(--primary);">' + d.label + ' 細分團隊</div>' +
+        '<div class="sub-team-chip-row">' + chips + '</div>' + quotaHtml + '</div>';
+    }
     var teamButtonsHtml =
       '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === "ALL" ? "selected" : "") + '" onclick="selectSummaryTeam(\'ALL\')">' +
         '<div><strong>全部總結</strong><div style="font-size:11px;color:var(--text-sub);">DB Bros 總業績</div></div>' +
         '<div style="text-align:right;"><strong>' + formatPcAmount(allPc) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + allCount + ' Cases</div></div>' +
       '</button>' +
-      TEAMS.map(function (team) {
-        var quota = TEAM_QUOTA[team] || 0;
-        var done = quotaPc(team);
-        var gap = Math.max(0, quota - done);
-        var pct = quota > 0 ? Math.min(100, Math.round(done / quota * 100)) : 0;
-        var note = team === "Dennis Direct" ? "Position quota（成個 DB Bros）" :
-          team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" :
-          team === "Bon Direct" ? "Position quota（成個 8426）" : "Position quota";
-        var list = state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; });
-        var isSel = state.selectedSummaryTeam === team;
-        return '<button type="button" class="team-summary-btn ' + (isSel ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + escapeHtml(team) + '\')">' +
-          '<div style="flex:1;min-width:0;"><strong>' + escapeHtml(team) + '</strong>' +
-          (isSel ?
-            '<div style="font-size:11px;color:var(--text-sub);">' + note + '：' + formatPcAmount(quota) + '・已做 ' + formatPcAmount(done) + '（' + pct + '%）・爭 ' + formatPcAmount(gap) + '</div>' +
-            '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div>'
-          : '<div style="font-size:11px;color:var(--text-sub);">撳入查看 position quota</div>') +
-          '</div>' +
-          '<div style="text-align:right;"><strong>' + formatPcAmount(teamPc(team)) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + list.length + ' Cases</div></div>' +
-        '</button>';
+      DISTRICTS.map(function (d) {
+        var list = districtList(d);
+        var pc = list.reduce(function (acc, r) { return acc + (Number(r.pc) || 0); }, 0);
+        var open = state.selectedSummaryTeam === d.id && state.bonDistrictExpanded;
+        return '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === d.id ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + d.id + '\')">' +
+          '<div><strong>' + d.label + '</strong><div style="font-size:11px;color:var(--text-sub);">' + (open ? "已展開細分（撳入可收起）" : "撳一撳展開 " + d.teams.join("、") + " 細分") + '</div></div>' +
+          '<div style="text-align:right;"><strong>' + formatPcAmount(pc) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + list.length + ' Cases</div></div>' +
+        '</button>' + subPanelHtml(d);
       }).join("");
 
     var filteredReports = state.reports;
     var headingTitle = "全部報數明細";
-    if (TEAMS.indexOf(state.selectedSummaryTeam) !== -1) {
-      filteredReports = state.reports.filter(function (r) { return normalizeTeamName(r.team) === state.selectedSummaryTeam; });
-      headingTitle = state.selectedSummaryTeam + " 報數明細";
+    var selDistrict = DISTRICTS.filter(function (d) { return d.id === state.selectedSummaryTeam; })[0];
+    if (selDistrict) {
+      if (selDistrict.teams.indexOf(state.selectedBonSubTeam) !== -1) {
+        filteredReports = state.reports.filter(function (r) { return normalizeTeamName(r.team) === state.selectedBonSubTeam; });
+        headingTitle = selDistrict.label + "・" + state.selectedBonSubTeam + " 報數明細";
+      } else {
+        filteredReports = districtList(selDistrict);
+        headingTitle = selDistrict.label + " 報數明細";
+      }
     }
 
     return '<section class="card">' +
@@ -4402,7 +4433,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1650";
+  var APP_VERSION = "20261221-1658";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
