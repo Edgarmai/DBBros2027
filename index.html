@@ -4380,7 +4380,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
 
   function renderToolsPage() {
-    return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 6 項</span></div>'
+    return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 7 項</span></div>'
       + '<p style="color:var(--text-sub);font-size:13px;margin:0 0 14px;">揀選工具開始使用，客戶資料只喺你部裝置處理，唔會保留。</p>'
       + '<div class="tools-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><circle cx="11" cy="13" r="3.2"/><path d="M13.4 15.4 16 18"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">保單工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">Policy Review 保單摘要生成器</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">上載客戶宏利保單報告，自動生成客戶版保單摘要 PDF，俾客人睇或者做保單檢視。</p><button type="button" onclick="openPolicyReviewTool()" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
@@ -4389,6 +4389,8 @@ const firestoreDb = getFirestore(firebaseApp);
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h15a7.5 7.5 0 0 1-15 0z"/><path d="M7 8c1-1.5 3-1.5 4 0M12 8c1-1.5 3-1.5 4 0"/><circle cx="17.5" cy="16.5" r="3"/><path d="m19.7 18.7 2 2"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">大腸鏡檢查須知及餐單</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">照腸鏡前食得唔食得對照表，加檢查前三日預設餐單，客人照住準備。</p><button type="button" onclick="openDbTool(\'colonoscopy\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5z"/><path d="M12 8v6M9 11h6"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">索償支援</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">索償文件清單</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">住院、門診手術、政府醫院、危疾、意外逐類列明要交咩文件，新同事都跟到。</p><button type="button" onclick="openDbTool(\'claims\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6"/><path d="m15.5 11-7 7"/><circle cx="9.2" cy="11.2" r="1.1"/><circle cx="14.8" cy="16.8" r="1.1"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">計算工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">扣稅三寶及薪俸稅計算機</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">自願醫保、年金、TVC 連薪俸稅一齊計，即時睇到慳幾多稅同額度餘額。</p><button type="button" onclick="openDbTool(\'tax\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="13" height="10" rx="2"/><path d="M8 9V7a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v2"/><path d="M4 13h13"/><path d="M15 5l6-2-2 5-2-1-2 2z" fill="#005B2E" stroke="none"/><circle cx="10.5" cy="16.2" r="1.8"/><path d="M9.7 16.2l.6.6 1.1-1.2"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">旅遊小貼士</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">左邊旅行帶啲乜，右邊旅遊保要留意同索償文件，出發前 send 俾客人。</p><button type="button" onclick="openDbTool(\'travel\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+
       + '</div>'
       + '<div style="background:#E3F0E7;border-radius:16px;padding:14px;margin-top:12px;font-size:13px;line-height:1.65;color:#234434;">'
       + '<div style="font-weight:800;color:#005B2E;margin-bottom:4px;">🔒 客戶資料點處理？</div>'
@@ -4433,7 +4435,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1658";
+  var APP_VERSION = "20261221-1726";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
@@ -9362,9 +9364,68 @@ tax:
 "dC5leGVjQ29tbWFuZCgiY29weSIpO30gY2F0Y2goZSl7IG9rID0gZmFsc2U7fQpkb2N1bWVudC5ib2R5LnJlbW92ZUNoaWxkKHRh"+
 "KTsKZG9uZShvayk7Cn0KfSk7CgovKiAtLS0tLS0tLS0tIGluaXQgLS0tLS0tLS0tLSAqLwphcHBseVllYXJQYXJhbXMoKTsKYWRk"+
 "Vmhpc1Jvdygi6Ieq5bexIiwgNjUwMCk7CmFkZFZoaXNSb3coIumFjeWBtiIsIDkwMDApOwpzeW5jQWxsUmFuZ2VzKCk7CmNhbGMo"+
-"KTsKfSkoKTsKPC9zY3JpcHQ+CjwvYm9keT4KPC9odG1sPgo="
+"KTsKfSkoKTsKPC9zY3JpcHQ+CjwvYm9keT4KPC9odG1sPgo",
+travel:
+"PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InpoLUhhbnQiPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPHRpdGxlPuaX"+
+"hemBiuWwj+iyvOWjqzwvdGl0bGU+CjxzdHlsZT4KQHBhZ2V7c2l6ZTpBNDttYXJnaW46MH0KKntib3gtc2l6aW5nOmJvcmRlci1i"+
+"b3g7cHJpbnQtY29sb3ItYWRqdXN0OmV4YWN0Oy13ZWJraXQtcHJpbnQtY29sb3ItYWRqdXN0OmV4YWN0fQpib2R5e21hcmdpbjow"+
+"O2ZvbnQtZmFtaWx5OidOb3RvIFNhbnMgQ0pLIFRDJywnTm90byBTYW5zIFRDJyxzYW5zLXNlcmlmO2NvbG9yOiMyMjJ9Ci5wYWdl"+
+"e21pbi1oZWlnaHQ6Mjk3bW07cGFkZGluZzoxMm1tIDEzbW0gMTBtbTtkaXNwbGF5OmZsZXg7ZmxleC1kaXJlY3Rpb246Y29sdW1u"+
+"fQouaGVhZHtiYWNrZ3JvdW5kOiMwMDY5M0M7Y29sb3I6I2ZmZjtib3JkZXItcmFkaXVzOjVtbTtwYWRkaW5nOjUuNW1tIDdtbX0K"+
+"LmhlYWQgLmt7Zm9udC1zaXplOjEwcHQ7bGV0dGVyLXNwYWNpbmc6MnB4O29wYWNpdHk6Ljg1fQouaGVhZCBoMXttYXJnaW46MW1t"+
+"IDA7Zm9udC1zaXplOjI2cHR9Ci5oZWFkIHB7bWFyZ2luOjA7Zm9udC1zaXplOjExLjVwdH0KLmNvbHN7ZGlzcGxheTpncmlkO2dy"+
+"aWQtdGVtcGxhdGUtY29sdW1uczoxZnIgMWZyO2dhcDo0bW07bWFyZ2luLXRvcDo1bW19Ci5jYXJke2JvcmRlcjoxcHggc29saWQg"+
+"I2NmZTNkNDtib3JkZXItcmFkaXVzOjRtbTtwYWRkaW5nOjRtbSA0LjVtbTtiYWNrZ3JvdW5kOiNmOWZhZmJ9Ci5jYXJkIGgye2Jh"+
+"Y2tncm91bmQ6IzAwNjkzQztjb2xvcjojZmZmO3RleHQtYWxpZ246Y2VudGVyO2JvcmRlci1yYWRpdXM6M21tO3BhZGRpbmc6Mi4y"+
+"bW07bWFyZ2luOjAgMCAzbW07Zm9udC1zaXplOjE1cHR9Ci5pdGVte3BhZGRpbmc6Mm1tIDA7Ym9yZGVyLWJvdHRvbToxcHggc29s"+
+"aWQgI2UzZWNlNX0KLml0ZW06bGFzdC1jaGlsZHtib3JkZXItYm90dG9tOm5vbmV9Ci5pdGVtIGgze2NvbG9yOiMwMDVCMkU7Zm9u"+
+"dC1zaXplOjExLjVwdDttYXJnaW46MCAwIDFtbX0KLml0ZW0gaDM6OmJlZm9yZXtjb250ZW50OiLinJMgIn0KLml0ZW0gcHtmb250"+
+"LXNpemU6MTBwdDtsaW5lLWhlaWdodDoxLjU7Y29sb3I6IzQ0NDttYXJnaW46MH0KLnNpZ257bWFyZ2luLXRvcDo1bW07Zm9udC1z"+
+"aXplOjExcHR9Ci5mb290e21hcmdpbi10b3A6YXV0bztwYWRkaW5nLXRvcDo0bW07Ym9yZGVyLXRvcDoxcHggc29saWQgI2NmZTNk"+
+"NDtjb2xvcjojODg4O2ZvbnQtc2l6ZTo5cHQ7ZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVufQo8L3N0"+
+"eWxlPjwvaGVhZD48Ym9keT4KPGRpdiBjbGFzcz0icGFnZSI+CjxkaXYgY2xhc3M9ImhlYWQiPjxkaXYgY2xhc3M9ImsiPkRCIEJS"+
+"T1M8L2Rpdj48aDE+5peF6YGK5bCP6LK85aOrPC9oMT48cD7lh7rnmbzliY3mupblgpnlpb3vvIzml4XpgJTlronlv4PllbI8L3A+"+
+"PC9kaXY+CjxkaXYgY2xhc3M9ImNvbHMiPgo8ZGl2IGNsYXNzPSJjYXJkIj48aDI+5peF6KGM5bi25ZWy5LmcPC9oMj4KPGRpdiBj"+
+"bGFzcz0iaXRlbSI+PGgzPuitieS7tuaWh+S7tjwvaDM+PHA+6K2354Wn44CB57C96K2J44CB5qmf56Wo6YWS5bqX6LOH5paZ77yb"+
+"5b2x5Y2w77yP5b2x55u45YKZ5Lu95YiG6ZaL5a2Y5pS+PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6Yyi5ZCM5Y2h"+
+"PC9oMz48cD7lsJHph4/nlbblnLDnj77ph5HjgIHkv6HnlKjljaHvvJvpgJrnn6XpioDooYzlpJbpgYrvvIzoqJjkvY7loLHlpLHn"+
+"hrHnt5o8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ol6XnianlgaXlurc8L2gzPjxwPuW4uOeUqOiXpei3n+i6q+W4"+
+"tu+8iOmAo+iXpeiii++8j+iZleaWue+8ie+8jOWUlOWlveWvhOiJmTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPumb"+
+"u+WtkOeUqOWTgTwvaDM+PHA+5YWF6Zu75Zmo44CB6L2J5o+S44CB6KGM5YuV6Zu75rqQ77yI6Lef6Lqr77yM5ZSU5a+E6ImZ77yJ"+
+"PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6KGj54mp55So5ZOBPC9oMz48cD7lpKnmsKPlkIjpganooaPnianjgIHl"+
+"vozlgpnkuIDlpZfmlL7miYvmj5DooYzmnY48L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ph43opoHos4fmlpk8L2gz"+
+"PjxwPue3iuaApeiBr+e1oeS6uuOAgemFkuW6l+WcsOWdgOOAgeS/nemaquWFrOWPuDI05bCP5pmC54ax57ea5a2Y5YWl5omL5qmf"+
+"PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+55uu55qE5Zyw6LOH5paZPC9oMz48cD7mn6XlpKnmsKPjgIHmj5LpoK3l"+
+"iLblvI/jgIHnlbblnLDnt4rmgKXpm7voqbHlkIzpoJjkuovppKjos4fmlpk8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxo"+
+"Mz7nj77ph5HliIbplovmlL48L2gzPjxwPuePvumHkeWQjOWNoeWIhuWFqeWAi+WcsOaWueaUvu+8jOWUlOWlveWFqOmDqOaUvuWQ"+
+"jOS4gOmKgOWMhTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWwj+aci+WPi++8j+mVt+iAhTwvaDM+PHA+6Zu26aOf"+
+"44CB5rC05qi944CB5b6M5YKZ6KGj54mp77yb6ZW36ICF6Jel54mp5ZCM6Yar55mC57SA6YyE6Lef6LqrPC9wPjwvZGl2Pgo8L2Rp"+
+"dj4KPGRpdiBjbGFzcz0iY2FyZCI+PGgyPuaXhemBiuS/neimgeeVmeaEjzwvaDI+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lub7m"+
+"mYLosrfmnIDlpb08L2gzPjxwPuWHuueZvOWJjTYw5pel6ZaL5aeL5Y+v5Lul6LK377yM6KGM56iL5LiA56K65a6a5bCx6LK35pyA"+
+"56mp6Zmj77yM5Y+W5raI6KGM56iL562J5L+d6Zqc6LaK5pep55Sf5pWI77yb5Ye655m86Zui5riv5YmN6KaB6LK35aW944CCPC9w"+
+"PjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6LK35LmL5YmN6KaB5rqW5YKZPC9oMz48cD7lh7rnmbzvvI/lm57nqIvml6Xm"+
+"nJ/jgIHnm67nmoTlnLDjgIHlkIzooYzkurrlp5PlkI3lkIzlh7rnlJ/ml6XmnJ/jgIHorbfnhafos4fmlpnvvJvmqZ/npajphZLl"+
+"upfph5HpoY3jgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ntKLlhJ/mnJ/pmZA8L2gzPjxwPuS6i+aVheW+jDMw"+
+"5pel5YWn6YGe5Lqk57Si5YSf77yb5paH5Lu25q2j5pys5L+d55WZ6Iez5bCROTDml6XvvIzkv53pmqrlhazlj7jopoHmsYLmmYLo"+
+"poHkuqTjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7phqvnmYLntKLlhJ88L2gzPjxwPumGq+eUn+e0me+8j+mG"+
+"q+eZguWgseWRiu+8iOimgeacieiouuaWt++8ieOAgeato+W8j+aUtuaTmuOAgeWFpemZouWHuumZoue0me+8m+W3suacieeXheeX"+
+"h+WkmuaVuOWUlOWMheOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuihjOeoi+WPlua2iO+8j+W7tuiqpDwvaDM+"+
+"PHA+6Iiq56m65YWs5Y+45Y+W5raI77yP5bu26Kqk6K2J5piO77yI6Ki75piO5Y6f5Zug5ZCM5pmC6ZaT77yJ44CB55m75qmf6K2J"+
+"44CB5qmf56Wo6YWS5bqX5pS25pOa44CB6YCA5qy+6K2J5piO44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6KGM"+
+"5p2O6YG65aSx77yP5pCN5aOe77yP5bu26KqkPC9oMz48cD7ljbPloLTlkJHoiKrnqbrlhazlj7jmlJ7mm7jpnaLorYnmmI7vvJvo"+
+"oqvnm5zopoEyNOWwj+aZguWFp+WgseitpuaUnuWgseWRiu+8m+S/neeVmeihjOadjueJjOOAgeebuOeJh+OAgeizvOiyt++8j+e2"+
+"reS/ruaUtuaTmuOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWAi+S6uuiyoeeJqeiiq+ebnDwvaDM+PHA+MjTl"+
+"sI/mmYLlhafloLHorabjgIHorabmlrnloLHlkYrjgIHos7zosrfmlLbmk5rvvJvnj77ph5HvvI/orYnku7bpgbrlpLHnlZnmhI/k"+
+"uIrpmZDjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lgIvkurrosqzku7s8L2gzPjxwPuitpuaWue+8j+aciemX"+
+"nOapn+ani+WgseWRiuOAgeWwjeaWuee0ouWEn+aWh+S7tuOAgeS7mOasvuaUtuaTmu+8m+WUlOWlveengeS4i+aJv+iqjeiyrOS7"+
+"u++8jOWFiOmAmuefpeS/nemaquWFrOWPuOOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWkp+WQieWIqeaYr+WH"+
+"uuS6izwvaDM+PHA+5a6J5YWo56ys5LiA77yM5YWI5rGC6Yar77yP5aCx6K2m77yb55uh5b+r5omTMjTlsI/mmYLnt4rmgKXnhrHn"+
+"t5rloLHmoYjvvIzot5/mjIfnpLrkv53nlZnmlofku7bjgII8L3A+PC9kaXY+CjwvZGl2Pgo8L2Rpdj4KPGRpdiBjbGFzcz0ic2ln"+
+"biI+5L2g55qE5L+d6Zqq55CG6LKh6aGn5ZWP77yaPC9kaXY+CjxkaXYgY2xhc3M9ImZvb3QiPjxzcGFuPuaXhemBiuWwj+iyvOWj"+
+"qzwvc3Bhbj48c3Bhbj7os4fmlpnlj6rkvpvlj4PogIPvvIzkv53pmpzku6Xkv53llq7mop3mrL7ngrrmupY8L3NwYW4+PC9kaXY+"+
+"CjwvZGl2Pgo8L2JvZHk+PC9odG1sPgo="
 };
- var titles={survey:"市場調查問卷",admission:"入院小貼士",colonoscopy:"大腸鏡檢查須知及餐單",claims:"索償文件清單",tax:"扣稅三寶及薪俸稅計算機"};
+ var titles={survey:"市場調查問卷",admission:"入院小貼士",colonoscopy:"大腸鏡檢查須知及餐單",claims:"索償文件清單",tax:"扣稅三寶及薪俸稅計算機",travel:"旅遊小貼士"};
  var b64=data[key]; if(!b64)return;
  var bin=atob(b64),bytes=new Uint8Array(bin.length);
  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
