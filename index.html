@@ -1660,7 +1660,10 @@ const firestoreDb = getFirestore(firebaseApp);
   var COL_SETTINGS = "dbbros_settings";
   var SETTINGS_DOC = "shared";
 
-  var TEAMS = ["8422", "Bon Direct", "CCG", "OCL", "WTC"];
+  var TEAMS = ["Dennis Direct", "Popeye Direct", "Winnie Branch", "Bon Direct", "CCG", "OCL", "WTC"];
+  // Position quota（PC，Mai 2026-12-21）：Dennis Direct 係成個 DB Bros 總 quota；
+  // Popeye Direct 計 quota 時計埋 Winnie Branch 條數。
+  var TEAM_QUOTA = { "Dennis Direct": 15000000, "Popeye Direct": 3920000, "Winnie Branch": 1960000, "Bon Direct": 7840000, "CCG": 3920000, "OCL": 1960000, "WTC": 1960000 };
   var BON_DISTRICT_SUBTEAMS = ["Bon Direct", "CCG", "OCL", "WTC"];
 
   var MOTIVATION_BASES = [
@@ -2523,6 +2526,22 @@ const firestoreDb = getFirestore(firebaseApp);
 
   function getTotalCases() {
     return state.reports.length;
+  }
+
+  // 個人數字只計本人（Mai 2026-12-21）：優先認 agent code，冇就認姓名＋團隊。
+  function myReports() {
+    var myAgentNo = normalizeAgentNo(state.user.agentNo);
+    var myName = String(state.user.name || "").trim();
+    var myTeam = normalizeTeamName(state.user.team);
+    if (!myName && !myAgentNo) return [];
+    return state.reports.filter(function (r) {
+      var rAgentNo = normalizeAgentNo(r.agentNo);
+      if (myAgentNo && rAgentNo) return rAgentNo === myAgentNo;
+      return String(r.name || "").trim() === myName && normalizeTeamName(r.team) === myTeam;
+    });
+  }
+  function getMyReportedPC() {
+    return myReports().reduce(function (sum, r) { return sum + (Number(r.pc) || 0); }, 0);
   }
 
   function renderMdrtSvg() {
@@ -3434,11 +3453,11 @@ const firestoreDb = getFirestore(firebaseApp);
 
   function renderHomePage() {
     var target = getTargetAmount();
-    var verifiedTotal = getTotalVerifiedAll();
-    var reportedPC = getTotalReportedPC();
+    var verifiedTotal = 0;
+    var reportedPC = getMyReportedPC();
     var effectiveTotal = verifiedTotal > 0 ? verifiedTotal : reportedPC;
     var pct = Math.min(100, Math.round((effectiveTotal / target) * 100));
-    var totalCases = getTotalCases();
+    var totalCases = myReports().length;
     var currentMonthStr = getCurrentMonthLabel();
 
     var customSaved = state.goalType === "CUSTOM";
@@ -4073,35 +4092,19 @@ const firestoreDb = getFirestore(firebaseApp);
     var allCount = state.reports.length;
     var allPc = getTotalReportedPC();
     var allVer = getTotalVerifiedAll();
-
-    var team8422List = state.reports.filter(function (r) { return normalizeTeamName(r.team) === "8422"; });
-    var team8422Pc = team8422List.reduce(function (acc, item) { return acc + (Number(item.pc) || 0); }, 0);
-    var team8422Ver = Number(state.teamVerified["8422"]) || 0;
-
-    var bonDistrictList = state.reports.filter(function (r) { return BON_DISTRICT_SUBTEAMS.indexOf(normalizeTeamName(r.team)) !== -1; });
-    var bonDistrictPc = bonDistrictList.reduce(function (acc, item) { return acc + (Number(item.pc) || 0); }, 0);
     var myTeam = normalizeTeamName(state.user.team);
     var myTeamList = myTeam ? state.reports.filter(function (r) { return normalizeTeamName(r.team) === myTeam; }) : [];
     var myTeamPc = myTeamList.reduce(function (acc, item) { return acc + (Number(item.pc) || 0); }, 0);
     var myTeamLabel = myTeam ? (myTeam + " 團隊") : "所屬團隊";
 
-    var bonSubPanelHtml = "";
-    if (state.bonDistrictExpanded) {
-      var chipsHtml = "";
-
-      BON_DISTRICT_SUBTEAMS.forEach(function (subT) {
-        var subList = state.reports.filter(function (r) { return normalizeTeamName(r.team) === subT; });
-        var subPc = subList.reduce(function (acc, item) { return acc + (Number(item.pc) || 0); }, 0);
-        var chipCls = state.selectedBonSubTeam === subT ? "sub-team-chip active" : "sub-team-chip";
-        chipsHtml += '<button type="button" class="' + chipCls + '" onclick="selectBonSubTeam(\'' + escapeHtml(subT) + '\')">' +
-          '<div style="font-size:12px;font-weight:800;color:var(--primary);">' + escapeHtml(subT) + '</div>' +
-          '<div style="font-size:11px;color:var(--text-sub);">' + formatPcAmount(subPc) + '・' + subList.length + ' Cases</div>' +
-        '</button>';
-      });
-
-      bonSubPanelHtml = '<div class="sub-group-panel">' +
-        '<div class="sub-team-chip-row">' + chipsHtml + '</div>' +
-      '</div>';
+    function teamPc(team) {
+      return state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; })
+        .reduce(function (acc, item) { return acc + (Number(item.pc) || 0); }, 0);
+    }
+    function quotaPc(team) {
+      if (team === "Dennis Direct") return allPc;
+      if (team === "Popeye Direct") return teamPc("Popeye Direct") + teamPc("Winnie Branch");
+      return teamPc(team);
     }
 
     var teamButtonsHtml =
@@ -4109,31 +4112,27 @@ const firestoreDb = getFirestore(firebaseApp);
         '<div><strong>全部總結</strong><div style="font-size:11px;color:var(--text-sub);">DB Bros 總業績</div></div>' +
         '<div style="text-align:right;"><strong>' + formatPcAmount(allPc) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + allCount + ' Cases</div></div>' +
       '</button>' +
-
-      '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === "8422" ? "selected" : "") + '" onclick="selectSummaryTeam(\'8422\')">' +
-        '<div><strong>8422</strong><div style="font-size:11px;color:var(--text-sub);">核實業績：' + formatPcAmount(team8422Ver) + '</div></div>' +
-        '<div style="text-align:right;"><strong>' + formatPcAmount(team8422Pc) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + team8422List.length + ' Cases</div></div>' +
-      '</button>' +
-
-      '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === "BON_DISTRICT" ? "selected" : "") + '" onclick="selectSummaryTeam(\'BON_DISTRICT\')">' +
-        '<div><strong>8426</strong><div style="font-size:11px;color:var(--text-sub);">' + (state.bonDistrictExpanded ? "已展開細分（撳入可收起）" : "撳一撳展開 Bon Direct、CCG、OCL、WTC 細分") + '</div></div>' +
-        '<div style="text-align:right;"><strong>' + formatPcAmount(bonDistrictPc) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + bonDistrictList.length + ' Cases</div></div>' +
-      '</button>' +
-      bonSubPanelHtml;
+      TEAMS.map(function (team) {
+        var quota = TEAM_QUOTA[team] || 0;
+        var done = quotaPc(team);
+        var gap = Math.max(0, quota - done);
+        var pct = quota > 0 ? Math.min(100, Math.round(done / quota * 100)) : 0;
+        var note = team === "Dennis Direct" ? "Position quota（成個 DB Bros）" :
+          team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" : "Position quota";
+        var list = state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; });
+        return '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === team ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + escapeHtml(team) + '\')">' +
+          '<div style="flex:1;min-width:0;"><strong>' + escapeHtml(team) + '</strong>' +
+          '<div style="font-size:11px;color:var(--text-sub);">' + note + '：' + formatPcAmount(quota) + '・已做 ' + formatPcAmount(done) + '（' + pct + '%）・爭 ' + formatPcAmount(gap) + '</div>' +
+          '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div></div>' +
+          '<div style="text-align:right;"><strong>' + formatPcAmount(teamPc(team)) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + list.length + ' Cases</div></div>' +
+        '</button>';
+      }).join("");
 
     var filteredReports = state.reports;
     var headingTitle = "全部報數明細";
-    if (state.selectedSummaryTeam === "8422") {
-      filteredReports = team8422List;
-      headingTitle = "8422 團隊報數明細";
-    } else if (state.selectedSummaryTeam === "BON_DISTRICT") {
-      if (state.selectedBonSubTeam !== "ALL") {
-        filteredReports = state.reports.filter(function (r) { return normalizeTeamName(r.team) === state.selectedBonSubTeam; });
-        headingTitle = "8426・" + state.selectedBonSubTeam + " 報數明細";
-      } else {
-        filteredReports = bonDistrictList;
-        headingTitle = "8426 報數明細";
-      }
+    if (TEAMS.indexOf(state.selectedSummaryTeam) !== -1) {
+      filteredReports = state.reports.filter(function (r) { return normalizeTeamName(r.team) === state.selectedSummaryTeam; });
+      headingTitle = state.selectedSummaryTeam + " 報數明細";
     }
 
     return '<section class="card">' +
@@ -4151,7 +4150,6 @@ const firestoreDb = getFirestore(firebaseApp);
       renderReportListHtml(filteredReports) +
     '</section>';
   }
-
 
   function yearRankLabel() {
     if (state.goalType === "QUALIFY") return "Qualify 追蹤";
@@ -4369,7 +4367,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1304";
+  var APP_VERSION = "20261221-1557";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
