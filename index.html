@@ -1582,6 +1582,7 @@
     <div class="form-group">
       <label class="form-label" for="selectUserTeam">所屬團隊</label>
       <select class="form-control" id="selectUserTeam">
+        <option value="">請揀新團隊</option>
         <option value="Dennis Direct">Dennis Direct</option>
         <option value="Popeye Direct">Popeye Direct</option>
         <option value="Winnie Branch">Winnie Branch</option>
@@ -2538,16 +2539,18 @@ const firestoreDb = getFirestore(firebaseApp);
   }
 
   // 個人數字只計本人（Mai 2026-12-21）：優先認 agent code，冇就認姓名＋團隊。
-  function myReports() {
+  function isMyReport(r) {
     var myAgentNo = normalizeAgentNo(state.user.agentNo);
+    var rAgentNo = normalizeAgentNo(r && r.agentNo);
+    if (myAgentNo && rAgentNo) return rAgentNo === myAgentNo;
     var myName = String(state.user.name || "").trim();
-    var myTeam = normalizeTeamName(state.user.team);
-    if (!myName && !myAgentNo) return [];
-    return state.reports.filter(function (r) {
-      var rAgentNo = normalizeAgentNo(r.agentNo);
-      if (myAgentNo && rAgentNo) return rAgentNo === myAgentNo;
-      return String(r.name || "").trim() === myName && normalizeTeamName(r.team) === myTeam;
-    });
+    if (!myName) return false;
+    return String(r.name || "").trim() === myName &&
+      normalizeTeamName(r.team) === normalizeTeamName(state.user.team);
+  }
+  function myReports() {
+    if (!String(state.user.name || "").trim() && !normalizeAgentNo(state.user.agentNo)) return [];
+    return state.reports.filter(isMyReport);
   }
   function getMyReportedPC() {
     return myReports().reduce(function (sum, r) { return sum + (Number(r.pc) || 0); }, 0);
@@ -2736,7 +2739,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var modalEl = document.getElementById("profileModal");
     if (agentEl) agentEl.value = state.user.agentNo || "";
     if (nameEl) nameEl.value = state.user.name || "";
-    if (teamEl) teamEl.value = state.user.team || "8422";
+    if (teamEl) teamEl.value = needsTeamReregister() ? "" : (state.user.team || "");
     syncProfileTeamLock();
     if (modalEl) modalEl.classList.add("open");
   }
@@ -2761,8 +2764,12 @@ const firestoreDb = getFirestore(firebaseApp);
   function requestProfileConfirm(name, team, agentNo) {
     agentNo = normalizeAgentNo(agentNo);
     // 第一次登入（未鎖定團隊）要有代理人編號；舊已登入同事改名時可以留空，保留原本（冇就繼續冇）
-    if (!state.user.team && !agentNo) {
+    if ((!state.user.team || needsTeamReregister()) && !agentNo) {
       showToast("請先輸入你嘅代理人編號");
+      return;
+    }
+    if (TEAMS.indexOf(normalizeTeamName(team)) === -1) {
+      showToast("請揀新團隊");
       return;
     }
     if (!name) {
@@ -2841,7 +2848,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var agentEl = document.getElementById("inlineAgentNo");
     requestProfileConfirm(
       nameEl ? (nameEl.value || "").trim() : "",
-      teamEl ? (teamEl.value || "8422") : "8422",
+      teamEl ? (teamEl.value || "") : "",
       agentEl ? agentEl.value : ""
     );
   };
@@ -2852,7 +2859,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var agentInput = document.getElementById("inputAgentNo");
     requestProfileConfirm(
       nameInput ? (nameInput.value || "").trim() : "",
-      teamSelect ? (teamSelect.value || "8422") : "8422",
+      teamSelect ? (teamSelect.value || "") : "",
       agentInput ? agentInput.value : ""
     );
   };
@@ -3316,8 +3323,7 @@ const firestoreDb = getFirestore(firebaseApp);
       var idx = typeof r.monthIndex === "number" ? r.monthIndex : 0;
       var monthOk = !Array.isArray(ev.months) || ev.months.indexOf(idx) !== -1;
       if (!monthOk) return acc;
-      if (String(r.name || "").trim() !== myName) return acc;
-      if (normalizeTeamName(r.team) !== myTeam) return acc;
+      if (!isMyReport(r)) return acc;
       if (isPrestigeEvent(ev) && !isMpfReport(r)) return acc;
       return acc + (Number(r.pc) || 0);
     }, 0);
@@ -3334,8 +3340,7 @@ const firestoreDb = getFirestore(firebaseApp);
       var idx = typeof r.monthIndex === "number" ? r.monthIndex : 0;
       var monthOk = !ev || !Array.isArray(ev.months) || ev.months.indexOf(idx) !== -1;
       if (!monthOk) return;
-      if (String(r.name || "").trim() !== myName) return;
-      if (normalizeTeamName(r.team) !== myTeam) return;
+      if (!isMyReport(r)) return;
       if (!isMpfReport(r)) return;
       units += 1;
       pc += Number(r.pc) || 0;
@@ -3506,7 +3511,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var quickLoginCard = "";
     if (!state.user.name || !state.user.team || needsTeamReregister()) {
       var selectOptions = TEAMS.slice();
-      var teamOpts = selectOptions.map(function (t) {
+      var teamOpts = '<option value="">請揀新團隊</option>' + selectOptions.map(function (t) {
         return '<option value="' + escapeHtml(t) + '"' + (state.user.team === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
       }).join("");
       quickLoginCard = '<section class="card" style="border:2px solid var(--primary);">' +
@@ -3616,9 +3621,7 @@ const firestoreDb = getFirestore(firebaseApp);
       var myList = state.reports.filter(function (r) {
         var idx = typeof r.monthIndex === "number" ? r.monthIndex : 0;
         var monthOk = !Array.isArray(ev.months) || ev.months.indexOf(idx) !== -1;
-        return monthOk &&
-          String(r.name || "").trim() === myName &&
-          normalizeTeamName(r.team) === myTeam;
+        return monthOk && isMyReport(r);
       });
       var myPc = myList.reduce(function (acc, r) { return acc + (Number(r.pc) || 0); }, 0);
       var myPct = Math.min(100, Math.round((myPc / perMemberTarget) * 100));
@@ -3778,8 +3781,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var count = 0;
     if (!myName || !myTeam || !start || !end) return { amount: 0, count: 0 };
     state.reports.forEach(function (r) {
-      if (String(r.name || "").trim() !== myName) return;
-      if (normalizeTeamName(r.team) !== myTeam) return;
+      if (!isMyReport(r)) return;
       if (!reportInDateRange(r, start, end)) return;
       if (sc.metric === "MPF" && !isMpfReport(r)) return;
       count += 1;
@@ -4147,10 +4149,14 @@ const firestoreDb = getFirestore(firebaseApp);
           team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" :
           team === "Bon Direct" ? "Position quota（成個 8426）" : "Position quota";
         var list = state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; });
-        return '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === team ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + escapeHtml(team) + '\')">' +
+        var isSel = state.selectedSummaryTeam === team;
+        return '<button type="button" class="team-summary-btn ' + (isSel ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + escapeHtml(team) + '\')">' +
           '<div style="flex:1;min-width:0;"><strong>' + escapeHtml(team) + '</strong>' +
-          '<div style="font-size:11px;color:var(--text-sub);">' + note + '：' + formatPcAmount(quota) + '・已做 ' + formatPcAmount(done) + '（' + pct + '%）・爭 ' + formatPcAmount(gap) + '</div>' +
-          '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div></div>' +
+          (isSel ?
+            '<div style="font-size:11px;color:var(--text-sub);">' + note + '：' + formatPcAmount(quota) + '・已做 ' + formatPcAmount(done) + '（' + pct + '%）・爭 ' + formatPcAmount(gap) + '</div>' +
+            '<div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div>'
+          : '<div style="font-size:11px;color:var(--text-sub);">撳入查看 position quota</div>') +
+          '</div>' +
           '<div style="text-align:right;"><strong>' + formatPcAmount(teamPc(team)) + '</strong><div style="font-size:11px;color:var(--text-sub);">' + list.length + ' Cases</div></div>' +
         '</button>';
       }).join("");
@@ -4394,7 +4400,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1602";
+  var APP_VERSION = "20261221-1633";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
