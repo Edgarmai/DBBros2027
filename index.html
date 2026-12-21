@@ -2129,6 +2129,7 @@ const firestoreDb = getFirestore(firebaseApp);
         }
         var changed = false;
         if (central.name && central.name !== state.user.name) { state.user.name = central.name; changed = true; }
+        if (typeof central.fycVerified === "number" && central.fycVerified !== state.user.fycVerified) { state.user.fycVerified = central.fycVerified; changed = true; }
         if (central.team && normalizeTeamName(central.team) !== "8422" && normalizeTeamName(central.team) !== normalizeTeamName(state.user.team)) { state.user.team = normalizeTeamName(central.team); changed = true; }
         if (changed) { saveState(); updateHeader(); renderCurrentPage(); }
         return true;
@@ -3483,9 +3484,9 @@ const firestoreDb = getFirestore(firebaseApp);
 
   function renderHomePage() {
     var target = getTargetAmount();
-    var verifiedTotal = 0;
     var reportedPC = getMyReportedPC();
-    var effectiveTotal = verifiedTotal > 0 ? verifiedTotal : reportedPC;
+    // MDRT 計 FYC（每月核實，後台按 agent code 更新）；報數 PC 只作氣氛同團隊 quota。
+    var effectiveTotal = state.goalType === "MDRT" ? (Number(state.user.fycVerified) || 0) : reportedPC;
     var pct = Math.min(100, Math.round((effectiveTotal / target) * 100));
     var totalCases = myReports().length;
     var currentMonthStr = getCurrentMonthLabel();
@@ -3547,7 +3548,7 @@ const firestoreDb = getFirestore(firebaseApp);
       '</div>' +
       customBoxHtml +
       '<div class="progress-wrap">' +
-        '<div class="progress-meta"><span>目前追蹤進度（' + formatGoalAmount(effectiveTotal) + ' / ' + formatGoalAmount(target) + '）</span><span>' + pct + '%</span></div>' +
+         '<div class="progress-meta"><span>' + (state.goalType === "MDRT" ? "MDRT FYC 進度（每月核實更新）" : "目前追蹤進度") + '（' + formatGoalAmount(effectiveTotal) + ' / ' + formatGoalAmount(target) + '）</span><span>' + pct + '%</span></div>' +
         '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
       '</div>' +
       '<div class="stats-row">' +
@@ -4399,7 +4400,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1645";
+  var APP_VERSION = "20261221-1647";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
