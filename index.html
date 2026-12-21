@@ -2119,9 +2119,16 @@ const firestoreDb = getFirestore(firebaseApp);
       var snap = await withTimeout(getDoc(doc(db, COL_MEMBERS, agentNo)), 8000, "Firestore member read");
       if (snap && snap.exists()) {
         var central = snap.data() || {};
+        if (normalizeTeamName(central.team) === "8422" && TEAMS.indexOf(normalizeTeamName(state.user.team)) !== -1) {
+          await withTimeout(setDoc(doc(db, COL_MEMBERS, agentNo), {
+            agentNo: agentNo, name: state.user.name,
+            team: normalizeTeamName(state.user.team), updatedAt: Date.now()
+          }, { merge: true }), 8000, "Firestore member reregister");
+          return true;
+        }
         var changed = false;
         if (central.name && central.name !== state.user.name) { state.user.name = central.name; changed = true; }
-        if (central.team && normalizeTeamName(central.team) !== normalizeTeamName(state.user.team)) { state.user.team = normalizeTeamName(central.team); changed = true; }
+        if (central.team && normalizeTeamName(central.team) !== "8422" && normalizeTeamName(central.team) !== normalizeTeamName(state.user.team)) { state.user.team = normalizeTeamName(central.team); changed = true; }
         if (changed) { saveState(); updateHeader(); renderCurrentPage(); }
         return true;
       }
@@ -2698,8 +2705,12 @@ const firestoreDb = getFirestore(firebaseApp);
     }
   }
 
+  // 8422 已分三隊（Mai 2026-12-21）：舊 8422 同事再登入要重新登記揀新團隊。
+  function needsTeamReregister() {
+    return normalizeTeamName(state.user.team) === "8422";
+  }
   function teamIsLocked() {
-    return Boolean(state.user.team);
+    return Boolean(state.user.team) && !needsTeamReregister();
   }
 
   function syncProfileTeamLock() {
@@ -2717,7 +2728,7 @@ const firestoreDb = getFirestore(firebaseApp);
   }
 
   function openProfileModal() {
-    if (state.user.team) { showToast("身份已鎖定；姓名如需更正，請聯絡管理員"); return; }
+    if (state.user.team && !needsTeamReregister()) { showToast("身份已鎖定；姓名如需更正，請聯絡管理員"); return; }
     profileModalDismissed = false;
     var nameEl = document.getElementById("inputUserName");
     var teamEl = document.getElementById("selectUserTeam");
@@ -2758,7 +2769,7 @@ const firestoreDb = getFirestore(firebaseApp);
       showToast("請先輸入你嘅姓名");
       return;
     }
-    if (state.user.team) {
+    if (state.user.team && !needsTeamReregister()) {
       showToast("身份已鎖定；姓名如需更正，請聯絡管理員");
       return;
     }
@@ -2795,13 +2806,25 @@ const firestoreDb = getFirestore(firebaseApp);
       return false;
     }
     state.user.name = name;
-    if (!state.user.team) {
-      state.user.team = normalizeTeamName(team || "8422");
+    var reregistering = needsTeamReregister();
+    if (!state.user.team || reregistering) {
+      state.user.team = normalizeTeamName(team || "Dennis Direct");
     }
     agentNo = normalizeAgentNo(agentNo);
     if (agentNo) state.user.agentNo = agentNo;
     else if (!state.user.agentNo) state.user.agentNo = "";
     profileModalDismissed = false;
+    if (reregistering) {
+      var myNo = normalizeAgentNo(state.user.agentNo);
+      (state.reports || []).forEach(function (r) {
+        var mine = (myNo && normalizeAgentNo(r.agentNo) === myNo) ||
+          (r.name === state.user.name && normalizeTeamName(r.team) === "8422");
+        if (mine && normalizeTeamName(r.team) === "8422") {
+          r.team = state.user.team;
+          syncReportToFirebase(r);
+        }
+      });
+    }
     saveState();
     syncMemberToFirebase();
     backfillOwnAgentNo();
@@ -3481,13 +3504,13 @@ const firestoreDb = getFirestore(firebaseApp);
     var lockedTeamDisplay = state.user.team ? state.user.team : "未揀選（請先登入）";
 
     var quickLoginCard = "";
-    if (!state.user.name || !state.user.team) {
+    if (!state.user.name || !state.user.team || needsTeamReregister()) {
       var selectOptions = TEAMS.slice();
       var teamOpts = selectOptions.map(function (t) {
         return '<option value="' + escapeHtml(t) + '"' + (state.user.team === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
       }).join("");
       quickLoginCard = '<section class="card" style="border:2px solid var(--primary);">' +
-        '<div class="card-title"><span>首次登入・輸入代理人編號、姓名及揀團隊</span><span class="badge badge-gold">必做</span></div>' +
+         '<div class="card-title"><span>' + (needsTeamReregister() ? "重新登記・8422 已分隊，請再入資料揀新團隊" : "首次登入・輸入代理人編號、姓名及揀團隊") + '</span><span class="badge badge-gold">必做</span></div>' +
         '<div class="form-group"><label class="form-label" for="inlineAgentNo">代理人編號</label>' +
         '<input class="form-control" id="inlineAgentNo" type="text" inputmode="numeric" autocomplete="off" value="' + escapeHtml(state.user.agentNo || "") + '" placeholder="e.g. 334336"></div>' +
         '<div class="form-group"><label class="form-label" for="inlineUserName">同事姓名</label>' +
@@ -4371,7 +4394,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1601";
+  var APP_VERSION = "20261221-1602";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
