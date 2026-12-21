@@ -4104,6 +4104,7 @@ const firestoreDb = getFirestore(firebaseApp);
     function quotaPc(team) {
       if (team === "Dennis Direct") return allPc;
       if (team === "Popeye Direct") return teamPc("Popeye Direct") + teamPc("Winnie Branch");
+      if (team === "Bon Direct") return teamPc("Bon Direct") + teamPc("CCG") + teamPc("OCL") + teamPc("WTC");
       return teamPc(team);
     }
 
@@ -4118,7 +4119,8 @@ const firestoreDb = getFirestore(firebaseApp);
         var gap = Math.max(0, quota - done);
         var pct = quota > 0 ? Math.min(100, Math.round(done / quota * 100)) : 0;
         var note = team === "Dennis Direct" ? "Position quota（成個 DB Bros）" :
-          team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" : "Position quota";
+          team === "Popeye Direct" ? "Position quota（計埋 Winnie Branch）" :
+          team === "Bon Direct" ? "Position quota（成個 8426）" : "Position quota";
         var list = state.reports.filter(function (r) { return normalizeTeamName(r.team) === team; });
         return '<button type="button" class="team-summary-btn ' + (state.selectedSummaryTeam === team ? "selected" : "") + '" onclick="selectSummaryTeam(\'' + escapeHtml(team) + '\')">' +
           '<div style="flex:1;min-width:0;"><strong>' + escapeHtml(team) + '</strong>' +
@@ -4367,7 +4369,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1557";
+  var APP_VERSION = "20261221-1558";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
