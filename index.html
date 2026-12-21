@@ -3552,8 +3552,7 @@ const firestoreDb = getFirestore(firebaseApp);
       '</div>' +
       '<div class="stats-row">' +
         '<div class="stat-box"><div class="stat-val">' + totalCases + '</div><div class="stat-lbl">累計 Cases</div></div>' +
-        '<div class="stat-box"><div class="stat-val">' + formatPcPlain(reportedPC) + '</div><div class="stat-lbl">報數 PC</div></div>' +
-        '<div class="stat-box"><div class="stat-val">' + formatPcAmount(verifiedTotal) + '</div><div class="stat-lbl">核實業績</div></div>' +
+         '<div class="stat-box"><div class="stat-val">' + formatPcPlain(reportedPC) + '</div><div class="stat-lbl">業績 PC</div></div>' +
       '</div>' +
     '</section>' +
 
@@ -4169,11 +4168,11 @@ const firestoreDb = getFirestore(firebaseApp);
     }
 
     return '<section class="card">' +
-      '<div class="card-title"><span>團隊追蹤與分組總結</span></div>' +
+       '<div class="card-title"><span>團隊追蹤與分組總結</span></div>' +
+      '<p style="margin:0 0 10px;font-size:11px;color:var(--text-sub);">業績每月以公司核實數字更新。</p>' +
       '<div class="stats-row" style="margin-top:0;margin-bottom:10px;">' +
-        '<div class="stat-box"><div class="stat-val">' + formatPcAmount(allPc) + '</div><div class="stat-lbl">總報數 PC</div></div>' +
+         '<div class="stat-box"><div class="stat-val">' + formatPcAmount(allPc) + '</div><div class="stat-lbl">總業績 PC</div></div>' +
         '<div class="stat-box"><div class="stat-val">' + formatPcAmount(myTeamPc) + '</div><div class="stat-lbl">' + escapeHtml(myTeamLabel) + '</div></div>' +
-        '<div class="stat-box"><div class="stat-val">' + formatPcAmount(allVer) + '</div><div class="stat-lbl">核實業績</div></div>' +
       '</div>' +
       teamButtonsHtml +
     '</section>' +
@@ -4400,7 +4399,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1633";
+  var APP_VERSION = "20261221-1642";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
