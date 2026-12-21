@@ -3597,7 +3597,7 @@ const firestoreDb = getFirestore(firebaseApp);
     var isPrestige = isPrestigeEvent(ev);
     var isMdrtEv = isMdrtContestEvent(ev);
     var detailTitle = eventDisplayTitle(ev);
-    var detailTargetTxt = isPrestige ? "目標待定" : formatEventAmount(ev, contestPeriod(ev).target);
+    var detailTargetTxt = isPrestige ? "目標待定" : ((isMdrtEv && state.goalType === "MDRT" ? "FYC " : "") + formatEventAmount(ev, contestPeriod(ev).target));
     var destDisp = eventDestinationDisplay(ev);
     var metaLine = '<span class="meta-keep">日期：' + escapeHtml(ev.dateRange) + '</span>';
     if (destDisp) metaLine += '<wbr><span class="meta-keep">地點：' + escapeHtml(destDisp) + '</span>';
@@ -3624,9 +3624,11 @@ const firestoreDb = getFirestore(firebaseApp);
         return monthOk && isMyReport(r);
       });
       var myPc = myList.reduce(function (acc, r) { return acc + (Number(r.pc) || 0); }, 0);
-      var myPct = Math.min(100, Math.round((myPc / perMemberTarget) * 100));
-      var myBadge = getPaceBadge(myPc, ev);
-      var myGap = Math.max(0, perMemberTarget - myPc);
+      var isFyc = isMdrtEv && state.goalType === "MDRT";
+      var myProgress = isFyc ? (Number(state.user.fycVerified) || 0) : myPc;
+      var myPct = Math.min(100, Math.round((myProgress / perMemberTarget) * 100));
+      var myBadge = getPaceBadge(myProgress, ev);
+      var myGap = Math.max(0, perMemberTarget - myProgress);
 
       if (isPrestige) {
         var pStats = myPrestigeMpfStats(ev);
@@ -3644,11 +3646,11 @@ const firestoreDb = getFirestore(firebaseApp);
         '<div class="member-chase-row">' +
           '<div style="min-width:0;">' +
             '<div style="font-size:13px;font-weight:700;">' + escapeHtml(myName) + ' <span class="badge">' + escapeHtml(myTeam) + '</span></div>' +
-            '<div style="font-size:11px;color:var(--text-sub);">呢段期間報數 ' + myList.length + ' 單・累積 ' + formatEventAmount(ev, myPc) + '（個人基準 ' + formatEventAmount(ev, perMemberTarget) + '・差 ' + formatEventAmount(ev, myGap) + '）</div>' +
+             '<div style="font-size:11px;color:var(--text-sub);">' + (isFyc ? ('報數 ' + myList.length + ' 單・業績 ' + formatPcAmount(myPc) + '；FYC 累積 ' + formatEventAmount(ev, myProgress) + '（每月核實更新・個人基準 ' + formatEventAmount(ev, perMemberTarget) + '・差 ' + formatEventAmount(ev, myGap) + '）') : ('呢段期間報數 ' + myList.length + ' 單・累積 ' + formatEventAmount(ev, myPc) + '（個人基準 ' + formatEventAmount(ev, perMemberTarget) + '・差 ' + formatEventAmount(ev, myGap) + '）')) + '</div>' +
           '</div>' +
           '<span class="chase-pill ' + myBadge.cls + '">' + escapeHtml(myBadge.label) + '</span>' +
         '</div>' +
-        '<div class="progress-meta" style="margin-top:8px;"><span>我嘅進度（' + formatEventAmount(ev, myPc) + ' / ' + formatEventAmount(ev, perMemberTarget) + '）</span><span>' + myPct + '%</span></div>' +
+         '<div class="progress-meta" style="margin-top:8px;"><span>' + (isFyc ? '我嘅 FYC 進度' : '我嘅進度') + '（' + formatEventAmount(ev, myProgress) + ' / ' + formatEventAmount(ev, perMemberTarget) + '）</span><span>' + myPct + '%</span></div>' +
         '<div class="progress-track"><div class="progress-fill" style="width:' + myPct + '%;"></div></div>';
     }
 
@@ -4400,7 +4402,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1647";
+  var APP_VERSION = "20261221-1650";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
