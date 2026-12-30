@@ -3484,6 +3484,141 @@ const firestoreDb = getFirestore(firebaseApp);
     }).join("");
   }
 
+  // ===== 每日習慣功能（2026-12-30）：今日開工、本月步伐、每週小挑戰、留言板每日問題、工具搜尋／最近用過 =====
+  var WEEK_CHALLENGES = [
+    "開拓：聯絡 3 位未傾過嘅朋友，問候近況",
+    "跟進：約實 2 位客戶下次見面或通話時間",
+    "需求分析：為 1 位客戶做一次保障檢視",
+    "成交異議：練習回應 1 個常見異議，講俾同事聽",
+    "轉介紹與服務：多謝 1 位客戶，問吓有冇朋友想了解"
+  ];
+  var WALL_QUESTIONS = [
+    "今日邊位客人最值得跟進？你會點開口？",
+    "今個星期邊句開口最 work？分享俾大家學吓",
+    "今日有咩小成功？幾細都值得講",
+    "邊位同事幫過你？喺度多謝佢",
+    "今個月你最想突破邊一樣？",
+    "見客前你會點準備？分享一個小習慣",
+    "邊份客戶小冊子最好用？你點 send 俾客人？",
+    "今日你聯絡咗幾多位朋友？有咩回應？",
+    "遇到客人話貴，你通常點回應？",
+    "今個星期你學到咩新嘢？",
+    "邊位舊客戶好耐冇聯絡？你打算點問候佢？",
+    "你今日嘅目標係咩？寫低佢，做完返嚟報喜",
+    "轉介紹開口，你最自然嗰句係咩？",
+    "邊樣工具你用得最多？點解好用？"
+  ];
+  function habitToday() { return dailyClamp(new Date()); }
+  function paceSentence(effective, target) {
+    var now = habitToday();
+    var start = new Date(2027,0,1), end = new Date(2027,11,31);
+    var totalDays = Math.round((end - start) / 86400000) + 1;
+    var elapsed = Math.min(totalDays, Math.max(1, Math.round((now - start) / 86400000) + 1));
+    var expected = target * elapsed / totalDays;
+    var remaining = Math.max(0, target - effective);
+    var weeksLeft = Math.max(1, Math.ceil((totalDays - elapsed) / 7));
+    var unit = state.goalType === "MDRT" ? "FYC" : "PC";
+    if (remaining <= 0) return "已達標，恭喜！下一步可以諗吓挑戰更高目標。";
+    var perWeek = Math.ceil(remaining / weeksLeft);
+    var paceTxt = effective >= expected ? "步伐跟得上，繼續保持" : "步伐有啲落後，唔使急，一步一步追";
+    return paceTxt + "。距離目標仲差 " + formatGoalAmount(remaining) + "，餘下約 " + weeksLeft + " 星期，平均每星期要做約 " + perWeek.toLocaleString("en-US") + " " + unit + "。";
+  }
+  function weekChallengeKey() {
+    var d = habitToday(); var wd = (d.getDay() + 6) % 7;
+    var mon = new Date(d); mon.setDate(d.getDate() - wd);
+    return dailyKey(mon);
+  }
+  function weekChallengeMap() {
+    try { return JSON.parse(storageGet("DB_BROS_WEEK_CHALLENGE_V1") || "{}") || {}; } catch (e) { return {}; }
+  }
+  window.toggleWeekChallenge = function (i) {
+    if (new Date() < new Date(2027,0,1)) { showToast("本週小挑戰 2027年1月1日正式開始"); return; }
+    var d = habitToday(); var wd = (d.getDay() + 6) % 7;
+    if (i > wd) { showToast("未到嗰日，做咗今日嗰格先"); return; }
+    var map = weekChallengeMap(); var k = weekChallengeKey();
+    if (!map[k]) map[k] = {};
+    if (map[k][i]) delete map[k][i]; else map[k][i] = true;
+    storageSet("DB_BROS_WEEK_CHALLENGE_V1", JSON.stringify(map));
+    renderCurrentPage();
+  };
+  function renderWeekChallenge() {
+    var d = habitToday(); var wd = (d.getDay() + 6) % 7;
+    var done = new Date() < new Date(2027,0,1) ? {} : (weekChallengeMap()[weekChallengeKey()] || {});
+    var count = 0; for (var i = 0; i < 5; i++) if (done[i]) count++;
+    var rows = WEEK_CHALLENGES.map(function (t, i) {
+      var isDone = Boolean(done[i]); var isToday = i === wd; var future = i > wd;
+      return '<button type="button" onclick="toggleWeekChallenge(' + i + ')" style="display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;border:1px solid ' + (isToday ? "#E67E00" : "var(--border)") + ';background:' + (isDone ? "#E3F0E7" : "#fff") + ';border-radius:12px;padding:9px 11px;margin-top:7px;cursor:pointer;opacity:' + (future ? "0.55" : "1") + ';">' +
+        '<span style="flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #005B2E;background:' + (isDone ? "#005B2E" : "#fff") + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;">' + (isDone ? "✓" : "") + '</span>' +
+        '<span style="font-size:13px;line-height:1.5;color:var(--text-main);"><strong>' + DAILY_WEEKDAYS[i] + (isToday ? "（今日）" : "") + '</strong>　' + escapeHtml(t) + '</span></button>';
+    }).join("");
+    return '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:#005B2E;font-size:14px;">本週小挑戰</strong><span class="badge badge-green">完成 ' + count + ' / 5</span></div>' +
+      rows +
+      (count === 5 ? '<div style="margin-top:8px;font-size:13px;color:#005B2E;font-weight:700;">今個星期做齊晒，好嘢！下星期再接再厲。</div>' : '') +
+    '</div>';
+  }
+  function renderTodayCard(effective, target) {
+    var d = habitToday(); var idx = dailyIndex(d); var e = DAILY_SECRETS[idx];
+    var wd = (d.getDay() + 6) % 7;
+    var doneToday = Boolean(dailyDoneMap()[dailyKey(d)]);
+    var streak = dailyStreak();
+    var todayStr = dailyKey(new Date());
+    var teamToday = state.reports.filter(function (r) { return r.reportDate === todayStr; });
+    var teamTodayPc = teamToday.reduce(function (a, r) { return a + (Number(r.pc) || 0); }, 0);
+    return '<section class="card" style="border:2px solid #E67E00;">' +
+      '<div class="card-title"><span>☀️ 今日開工</span><span class="badge badge-gold">' + DAILY_WEEKDAYS[wd] + '・' + DAILY_THEMES[wd] + '</span></div>' +
+      '<div style="font-size:16px;font-weight:800;color:var(--text-main);">今日秘訣：' + escapeHtml(e[0]) + '</div>' +
+      '<div style="font-size:13px;line-height:1.6;color:var(--text-sub);margin-top:5px;">今日行動：' + escapeHtml(e[3]) + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+        '<button class="btn-primary" type="button" style="flex:1;min-width:140px;" onclick="openDailySecret()">' + (doneToday ? "✓ 今日秘訣已完成" : "睇今日秘訣") + '</button>' +
+        '<button class="btn-secondary" type="button" style="flex:1;min-width:140px;" onclick="switchPage(\'tools\')">開實用工具</button>' +
+      '</div>' +
+      '<div style="font-size:13px;line-height:1.65;margin-top:11px;color:var(--text-main);">📈 <strong>本月步伐：</strong>' + escapeHtml(paceSentence(effective, target)) + '</div>' +
+      '<div style="font-size:13px;line-height:1.65;margin-top:6px;color:var(--text-main);">👥 <strong>團隊今日：</strong>' + (teamToday.length ? ("已報 " + teamToday.length + " 單，共 " + formatPcAmount(teamTodayPc) + "，一齊加油！") : "暫時未有人報數，等你開齋！") + (streak > 0 ? ('　🔥 你已連續完成秘訣 ' + streak + ' 日') : '') + '</div>' +
+      renderWeekChallenge() +
+    '</section>';
+  }
+  function wallQuestionToday() {
+    var idx = Math.abs(dailyIndex(habitToday())) % WALL_QUESTIONS.length;
+    return WALL_QUESTIONS[idx];
+  }
+  window.fillWallPrompt = function () {
+    var el = document.getElementById("wallMessageInput");
+    if (el) { el.value = wallQuestionToday() + " "; el.focus(); }
+  };
+  var TOOL_TITLES = { policy: "Policy Review 保單摘要生成器", survey: "市場調查問卷", tax: "扣稅三寶及薪俸稅計算機", claims: "索償文件清單", admission: "入院小貼士", colonoscopy: "大腸鏡檢查須知及餐單", travel: "旅遊小貼士", mpf: "強積金僱主開立戶口" };
+  function recordRecentTool(key) {
+    try {
+      var list = JSON.parse(storageGet("DB_BROS_RECENT_TOOLS_V1") || "[]") || [];
+      list = list.filter(function (k) { return k !== key; });
+      list.unshift(key); list = list.slice(0, 4);
+      storageSet("DB_BROS_RECENT_TOOLS_V1", JSON.stringify(list));
+    } catch (e) {}
+  }
+  function recentToolsHtml() {
+    var list = [];
+    try { list = JSON.parse(storageGet("DB_BROS_RECENT_TOOLS_V1") || "[]") || []; } catch (e) {}
+    list = list.filter(function (k) { return TOOL_TITLES[k]; });
+    if (!list.length) return "";
+    return '<div style="margin:0 0 12px;"><div style="font-size:12px;font-weight:800;color:#005B2E;margin-bottom:7px;">最近用過</div><div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+      list.map(function (k) {
+        var fn = k === "policy" ? "openPolicyReviewTool()" : "openDbTool('" + k + "')";
+        return '<button type="button" onclick="' + fn + '" style="border:1px solid #CFE3D6;background:#E3F0E7;color:#005B2E;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;">' + escapeHtml(TOOL_TITLES[k]) + '</button>';
+      }).join("") + '</div></div>';
+  }
+  window.filterToolCards = function (q) {
+    q = String(q || "").trim().toLowerCase();
+    var cards = document.querySelectorAll(".tools-grid > div");
+    var shown = 0;
+    cards.forEach(function (c) {
+      var hit = !q || c.textContent.toLowerCase().indexOf(q) !== -1;
+      c.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    });
+    var empty = document.getElementById("toolSearchEmpty");
+    if (empty) empty.style.display = shown ? "none" : "block";
+  };
+
   function renderHomePage() {
     var target = getTargetAmount();
     var reportedPC = getMyReportedPC();
@@ -3529,7 +3664,7 @@ const firestoreDb = getFirestore(firebaseApp);
       '</section>';
     }
 
-    return quickLoginCard + '<section class="card">' +
+    return quickLoginCard + renderTodayCard(effectiveTotal, target) + '<section class="card">' +
       '<div class="card-title"><span>全年目標設定</span><span class="badge badge-gold">' + escapeHtml(getGoalLabel()) + '</span></div>' +
       '<div class="goal-grid">' +
         '<div class="goal-card ' + (state.goalType === "MDRT" ? "active" : "") + '" onclick="selectGoalType(\'MDRT\')">' +
@@ -4345,6 +4480,11 @@ const firestoreDb = getFirestore(firebaseApp);
 
     '<section class="card">' +
       '<div class="card-title"><span>DB Bros 留言板</span><span class="badge">' + state.boardMessages.length + ' 則</span></div>' +
+      '<div style="background:#FFF7E8;border:1px solid #F3D9A4;border-radius:12px;padding:11px 13px;margin-bottom:11px;">' +
+        '<div style="font-size:12px;font-weight:800;color:#9A6200;">💬 今日問題</div>' +
+        '<div style="font-size:14px;font-weight:700;line-height:1.55;margin-top:3px;">' + escapeHtml(wallQuestionToday()) + '</div>' +
+        '<button type="button" class="btn-secondary" style="margin-top:8px;" onclick="fillWallPrompt()">用呢條問題答</button>' +
+      '</div>' +
       '<div class="form-group">' +
         '<input class="form-control" id="wallMessageInput" type="text" placeholder="留言打氣、分享成交喜悅或提醒戰友...">' +
       '</div>' +
@@ -4381,7 +4521,10 @@ const firestoreDb = getFirestore(firebaseApp);
 
   function renderToolsPage() {
     return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 8 項</span></div>'
-      + '<p style="color:var(--text-sub);font-size:13px;margin:0 0 14px;">揀選工具開始使用，客戶資料只喺你部裝置處理，唔會保留。</p>'
+      + '<p style="color:var(--text-sub);font-size:13px;margin:0 0 12px;">揀選工具開始使用，客戶資料只喺你部裝置處理，唔會保留。</p>'
+      + '<div class="form-group" style="margin-bottom:12px;"><input class="form-control" type="search" placeholder="🔍 搜尋工具：入院、強積金、索償、扣稅…" oninput="filterToolCards(this.value)"></div>'
+      + recentToolsHtml()
+      + '<div id="toolSearchEmpty" style="display:none;" class="empty-tip">搵唔到呢個工具，試吓打其他關鍵字。</div>'
       + '<div class="tools-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><circle cx="11" cy="13" r="3.2"/><path d="M13.4 15.4 16 18"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">保單工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">Policy Review 保單摘要生成器</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">上載客戶宏利保單報告，自動生成客戶版保單摘要 PDF，俾客人睇或者做保單檢視。</p><button type="button" onclick="openPolicyReviewTool()" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9.5 13 2 2 3.5-4"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">客戶問卷</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">市場調查問卷</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">同客人做財務狀況調查，入完即出報告，方便跟進規劃傾談。</p><button type="button" onclick="openDbTool(\'survey\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
@@ -4437,7 +4580,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261230-0952";
+  var APP_VERSION = "20261230-1019";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
@@ -4486,7 +4629,7 @@ const firestoreDb = getFirestore(firebaseApp);
 <script>
 // Policy Review 生成器（嵌入版）：單一 index.html 上載即可使用，唔使另外上載 policy-review.html。
 // 生成器喺新分頁開啟，沿用 DB Bros 登入資料（姓名／代理人編號／團隊）。
-window.openPolicyReviewTool=function(){
+window.openPolicyReviewTool=function(){ recordRecentTool("policy");
   var b64=
 "PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9InpoLUhhbnQiPgo8aGVhZD4KPG1ldGEgY2hhcnNldD0idXRmLTgiPgo8bWV0YSBu"+
 "YW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLCBpbml0aWFsLXNjYWxlPTEsIHZpZXdwb3J0LWZpdD1j"+
@@ -7057,7 +7200,7 @@ window.openPolicyReviewTool=function(){
 
 <script>
 // 實用工具（嵌入版 2026-12-17）：問卷／小冊子／稅務計算機，單一 index.html 即可使用。
-window.openDbTool=function(key){
+window.openDbTool=function(key){ recordRecentTool(key);
  var data={
 survey:
 "PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9InpoLUhLIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPG1ldGEgbmFt"+
