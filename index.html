@@ -1787,8 +1787,8 @@ const firestoreDb = getFirestore(firebaseApp);
       },
       {
         id: "EVT_MDRT_CONTEST",
-        kind: "MDRT 比賽追蹤",
-        title: "MDRT 比賽追蹤",
+        kind: "MDRT追蹤",
+        title: "MDRT追蹤",
         dateRange: "2027年1月1日 - 2027年12月31日",
         destination: "MDRT 挑戰賽",
         months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
@@ -1914,10 +1914,10 @@ const firestoreDb = getFirestore(firebaseApp);
       } else {
         state.events = parsed.events.map(function (ev) {
           var isMdrtContest = ev.id === "EVT_NDR_T" || ev.id === "EVT_MDRT_CONTEST" || (ev.title && ev.title.indexOf("NDR T") !== -1);
-          var evTitle = isMdrtContest ? "MDRT 比賽追蹤" : replaceEnglishTrackingWords(ev.title);
+          var evTitle = isMdrtContest ? "MDRT追蹤" : replaceEnglishTrackingWords(ev.title);
           if (ev.id === "EVT_TRIP_1_4") evTitle = "General Conference 追蹤";
           if (ev.id === "EVT_CONTEST_7_10") evTitle = "FAE";
-          var evKind = isMdrtContest ? "MDRT 比賽追蹤" : replaceEnglishTrackingWords(ev.kind);
+          var evKind = isMdrtContest ? "MDRT追蹤" : replaceEnglishTrackingWords(ev.kind);
           var evDateRange = isMdrtContest ? "2027年1月1日 - 2027年12月31日" : ev.dateRange;
           return Object.assign({
             id: "EVT_" + Math.random().toString(36).slice(2, 8),
@@ -2235,10 +2235,10 @@ const firestoreDb = getFirestore(firebaseApp);
       if (Array.isArray(data.events) && data.events.length) {
         state.events = data.events.map(function (ev) {
           var isMdrtContest = ev.id === "EVT_NDR_T" || ev.id === "EVT_MDRT_CONTEST" || (ev.title && String(ev.title).indexOf("NDR T") !== -1);
-          var evTitle = isMdrtContest ? "MDRT 比賽追蹤" : replaceEnglishTrackingWords(ev.title);
+          var evTitle = isMdrtContest ? "MDRT追蹤" : replaceEnglishTrackingWords(ev.title);
           if (ev.id === "EVT_TRIP_1_4") evTitle = "General Conference 追蹤";
           if (ev.id === "EVT_CONTEST_7_10") evTitle = "FAE";
-          var evKind = isMdrtContest ? "MDRT 比賽追蹤" : replaceEnglishTrackingWords(ev.kind);
+          var evKind = isMdrtContest ? "MDRT追蹤" : replaceEnglishTrackingWords(ev.kind);
           var evDateRange = isMdrtContest ? "2027年1月1日 - 2027年12月31日" : ev.dateRange;
           return Object.assign({
             id: "EVT_" + Math.random().toString(36).slice(2, 8),
@@ -3282,19 +3282,20 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 全年比賽追蹤標題跟住個人目標類型（只改顯示，唔改 event id／金額）
   function yearlyContestDisplayTitle() {
-    if (state.goalType === "QUALIFY") return "QUALIFY 比賽追蹤";
-    if (state.goalType === "CUSTOM") return "自訂目標 比賽追蹤";
-    return "MDRT 比賽追蹤";
+    if (state.goalType === "QUALIFY") return "QUALIFY追蹤";
+    if (state.goalType === "CUSTOM") return (state.customGoalTitle || "自訂目標") + "追蹤";
+    return "MDRT追蹤";
   }
 
   function yearlyContestSectionMeta() {
     if (state.goalType === "QUALIFY") {
-      return { title: "QUALIFY 比賽與賽事追蹤", badge: "QUALIFY 比賽", introName: "QUALIFY 比賽追蹤" };
+      return { title: "QUALIFY追蹤與賽事追蹤", badge: "QUALIFY", introName: "QUALIFY追蹤" };
     }
     if (state.goalType === "CUSTOM") {
-      return { title: "自訂目標 比賽與賽事追蹤", badge: "自訂目標", introName: "自訂目標 比賽追蹤" };
+      var customName = state.customGoalTitle || "自訂目標";
+      return { title: customName + "追蹤與賽事追蹤", badge: customName, introName: customName + "追蹤" };
     }
-    return { title: "MDRT 比賽與賽事追蹤", badge: "MDRT 比賽", introName: "MDRT 比賽追蹤" };
+    return { title: "MDRT追蹤與賽事追蹤", badge: "MDRT", introName: "MDRT追蹤" };
   }
 
   function eventDisplayTitle(ev) {
@@ -4436,7 +4437,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261230-0947";
+  var APP_VERSION = "20261230-0952";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
