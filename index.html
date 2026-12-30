@@ -3595,6 +3595,7 @@ const firestoreDb = getFirestore(firebaseApp);
       storageSet("DB_BROS_RECENT_TOOLS_V1", JSON.stringify(list));
     } catch (e) {}
   }
+  window.recordRecentTool = recordRecentTool;
   function recentToolsHtml() {
     var list = [];
     try { list = JSON.parse(storageGet("DB_BROS_RECENT_TOOLS_V1") || "[]") || []; } catch (e) {}
@@ -4580,7 +4581,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261230-1019";
+  var APP_VERSION = "20261230-1203";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
