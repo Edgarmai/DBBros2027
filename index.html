@@ -4078,7 +4078,7 @@ const firestoreDb = getFirestore(firebaseApp);
     }).join("");
 
     var yearTarget = getTargetAmount();
-    var yearActivePc = getMyReportedPC();
+    var yearActivePc = state.goalType === "MDRT" ? (Number(state.user.fycVerified) || 0) : getMyReportedPC();
     var yearPct = Math.min(100, Math.round((yearActivePc / yearTarget) * 100));
     var yearBadge = getChaseBadge(yearActivePc, yearTarget);
 
@@ -4100,7 +4100,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
     return '<section class="card">' +
       '<div class="card-title"><span>全年目標追蹤（' + escapeHtml(state.goalType === "QUALIFY" ? "QUALIFY・330,000 PC" : getGoalLabel()) + '）</span><span class="chase-pill ' + yearBadge.cls + '">' + escapeHtml(yearBadge.label) + '</span></div>' +
-      '<div class="progress-meta"><span>全年累積進度（' + formatGoalAmount(yearActivePc) + ' / ' + formatGoalAmount(yearTarget) + '）</span><span>' + yearPct + '%</span></div>' +
+      '<div class="progress-meta"><span>' + (state.goalType === "MDRT" ? "MDRT FYC 進度（每月核實更新）" : "全年累積進度") + '（' + formatGoalAmount(yearActivePc) + ' / ' + formatGoalAmount(yearTarget) + '）</span><span>' + yearPct + '%</span></div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + yearPct + '%;"></div></div>' +
     '</section>' +
 
@@ -4300,15 +4300,14 @@ const firestoreDb = getFirestore(firebaseApp);
       } else {
         rows = people.map(function (item, idx) {
           var badgeCls = idx === 0 ? "rank-1" : (idx === 1 ? "rank-2" : (idx === 2 ? "rank-3" : ""));
-          var amtTxt = (period.id === "year" && state.goalType === "MDRT") ? formatMoney(item.pc) : formatPcAmount(item.pc);
-          var subPcTxt = (period.id === "year" && state.goalType === "MDRT") ? formatMoney(item.pc) : formatPcPlain(item.pc);
+          var amtTxt = formatPcAmount(item.pc);
           var right = metric === "CASE" ? (item.cases + " Cases") : amtTxt;
           return '<div class="rank-row ' + (idx === 0 ? "top-1" : "") + '">' +
             '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
               '<span class="rank-badge ' + badgeCls + '">' + (idx + 1) + '</span>' +
               '<div style="min-width:0;">' +
                 '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(item.name) + ' <span class="badge">' + escapeHtml(item.team) + '</span></div>' +
-                '<div style="font-size:11px;color:var(--text-sub);">報數 ' + item.cases + ' 單・' + ((period.id === "year" && state.goalType === "MDRT") ? ('FYC ' + subPcTxt) : formatPcAmount(item.pc)) + '</div>' +
+                '<div style="font-size:11px;color:var(--text-sub);">報數 ' + item.cases + ' 單・' + formatPcAmount(item.pc) + '</div>' +
               '</div>' +
             '</div>' +
             '<div style="font-size:13.5px;font-weight:800;color:var(--primary);white-space:nowrap;">' + right + '</div>' +
@@ -4380,7 +4379,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
 
   function renderToolsPage() {
-    return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 7 項</span></div>'
+    return '<section class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>全部工具</span><span style="font-size:12px;color:var(--text-sub);font-weight:600;">共 8 項</span></div>'
       + '<p style="color:var(--text-sub);font-size:13px;margin:0 0 14px;">揀選工具開始使用，客戶資料只喺你部裝置處理，唔會保留。</p>'
       + '<div class="tools-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><circle cx="11" cy="13" r="3.2"/><path d="M13.4 15.4 16 18"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">保單工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">Policy Review 保單摘要生成器</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">上載客戶宏利保單報告，自動生成客戶版保單摘要 PDF，俾客人睇或者做保單檢視。</p><button type="button" onclick="openPolicyReviewTool()" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
@@ -4390,6 +4389,8 @@ const firestoreDb = getFirestore(firebaseApp);
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5z"/><path d="M12 8v6M9 11h6"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">索償支援</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">索償文件清單</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">住院、門診手術、政府醫院、危疾、意外逐類列明要交咩文件，新同事都跟到。</p><button type="button" onclick="openDbTool(\'claims\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6"/><path d="m15.5 11-7 7"/><circle cx="9.2" cy="11.2" r="1.1"/><circle cx="14.8" cy="16.8" r="1.1"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">計算工具</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">扣稅三寶及薪俸稅計算機</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">自願醫保、年金、TVC 連薪俸稅一齊計，即時睇到慳幾多稅同額度餘額。</p><button type="button" onclick="openDbTool(\'tax\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
       + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="13" height="10" rx="2"/><path d="M8 9V7a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v2"/><path d="M4 13h13"/><path d="M15 5l6-2-2 5-2-1-2 2z" fill="#005B2E" stroke="none"/><circle cx="10.5" cy="16.2" r="1.8"/><path d="M9.7 16.2l.6.6 1.1-1.2"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">旅遊小貼士</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">左邊旅行帶啲乜，右邊旅遊保要留意同索償文件，出發前 send 俾客人。</p><button type="button" onclick="openDbTool(\'travel\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+      + '<div style="border:1.5px solid #CFE3D6;border-radius:16px;padding:11px;background:#fff;display:flex;flex-direction:column;min-width:0;"><div style="display:flex;gap:7px;align-items:flex-start;"><div style="background:#E3F0E7;border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#005B2E;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#005B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M3 13h18"/><path d="m14.5 15.5-5 3.5"/><circle cx="10" cy="15.7" r="1"/><circle cx="14" cy="18.3" r="1"/></svg></div><div><div style="font-size:11px;color:var(--text-sub);">客戶小冊子</div><div style="font-size:14.5px;font-weight:800;line-height:1.3;word-break:break-word;">強積金僱主開立戶口</div></div></div><p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin:8px 0 10px;flex:1;">同事表格 ERA、REEA、DDA 等一次列明；有限公司、無限公司同轉移計劃要備咩文件，一頁睇晒。</p><button type="button" onclick="openDbTool(\'mpf\')" style="display:block;width:100%;border:0;cursor:pointer;background:#DCEEE2;color:#005B2E;text-align:center;padding:10px 6px;border-radius:11px;font-size:14px;margin-top:auto;font-weight:800;">開啟 &gt;</button></div>'
+
 
       + '</div>'
       + '<div style="background:#E3F0E7;border-radius:16px;padding:14px;margin-top:12px;font-size:13px;line-height:1.65;color:#234434;">'
@@ -4435,7 +4436,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261221-1726";
+  var APP_VERSION = "20261230-0940";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
@@ -8417,35 +8418,35 @@ admission:
 "aW5saW5lLWJsb2NrO2JvcmRlci1ib3R0b206MXB4IHNvbGlkICM5OTk7bWluLXdpZHRoOjQybW19Ci5mb290e21hcmdpbi10b3A6"+
 "YXV0bztwYWRkaW5nLXRvcDo0bW07Ym9yZGVyLXRvcDoxcHggc29saWQgI2NmZTNkNDtjb2xvcjojODg4O2ZvbnQtc2l6ZTo5cHQ7"+
 "ZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVufQo8L3N0eWxlPjwvaGVhZD48Ym9keT4KPGRpdiBjbGFz"+
-"cz0icGFnZSI+CjxkaXYgY2xhc3M9ImhlYWQiPjxkaXYgY2xhc3M9ImsiPkRCIEJST1Mg5a6i5oi25bCP5YaK5a2QPC9kaXY+PGgx"+
-"PuWFpemZouWwj+iyvOWjqzwvaDE+CjxwPuWFpemZouWJjeWFiOWwjeS4gOWwje+8jOW4tum9iuaWh+S7tuWQjOWAi+S6uueJqeWT"+
-"ge+8jOWuieW/g+WFpemZouOAgemghuWIqeWHuumZouOAgjwvcD48L2Rpdj4KPGRpdj48c3BhbiBjbGFzcz0icGlsbCI+5YWl6Zmi"+
-"5rqW5YKZPC9zcGFuPjwvZGl2Pgo8aDI+5YWl6Zmi5pmC6KuL5bi25YKZPC9oMj4KPHAgY2xhc3M9ImludHJvIj7ku6XkuIvmlofk"+
-"u7blkIznianlk4Hlu7rorbDlhaXpmaLnlbbml6XkuIDkvbXluLbpvYrvvIzpgb/lhY3kvoblm57oo5zkuqTjgII8L3A+CjxkaXYg"+
-"Y2xhc3M9ImNvbHMiPgo8ZGl2IGNsYXNzPSJjYXJkIGdyZWVuIj48aDM+6K2J5Lu25Y+K6Yar55mC5paH5Lu2PC9oMz48dWw+Cjxs"+
-"aT7pppnmuK/ouqvku73orYnvvI/orbfnhafvvI/lhbbku5borYnmmI7mlofku7Y8L2xpPgo8bGk+5YWl6Zmi5L+hPC9saT4KPGxp"+
-"PuacjeeUqOS4reeahOiXpeeJqeWPiuWAi+S6uumGq+eZguWEgOWZqDwvbGk+CjxsaT7nm7jpl5znmoTphqvnmYLmqqLmn6XloLHl"+
-"kYrlj4rlupXniYc8L2xpPgo8bGk+5L+h55So5Y2h77yP5LuY5qy+5pa55byPPC9saT4KPGxpPuS/nemaquWNoeaIluiAheS/neWW"+
-"ruizh+aWmTxkaXYgY2xhc3M9Im5vdGUiPuWFpemZoueZu+iomOWQjOaMiemHkeimgeeUqDwvZGl2PjwvbGk+CjxsaT7nt4rmgKXo"+
-"ga/ntaHkurrlp5PlkI3lj4rpm7voqbE8ZGl2IGNsYXNzPSJub3RlIj7lr6vkvY7kv77phqvpmaLvvIzmiYvooZPmnJ/plpPoga/n"+
-"taHnlKg8L2Rpdj48L2xpPgo8bGk+6Jel54mp5pWP5oSf6LOH5paZ5ZCM6ZW35pyf55eF5oKj57SA6YyEPGRpdiBjbGFzcz0ibm90"+
-"ZSI+5YWl6Zmi5pmC6KaB5ZCR6Yar6K235Lq65ZOh6Kyb5riFPC9kaXY+PC9saT4KPC91bD48L2Rpdj4KPGRpdiBjbGFzcz0iY2Fy"+
-"ZCI+PGgzPuWAi+S6uueJqeWTgTwvaDM+PHVsPgo8bGk+6YGp6YeP5Y+j572pPC9saT4KPGxpPuWFp+iho+iksuOAgeedoeiho+ik"+
-"suWPiuaLlumeizwvbGk+CjxsaT7niZnoho/jgIHniZnliLfjgIHmr5vlt748ZGl2IGNsYXNzPSJub3RlIj7vvIjphqvpmaLmnInm"+
-"j5DkvpvvvIzlj6/mjInlgIvkurrpnIDopoHmlJzluLbvvIk8L2Rpdj48L2xpPgo8bGk+5rC05p2v77yP5pqW5rC05aO6PC9saT4K"+
-"PGxpPumbu+ipse+8j+W5s+adv+WFhembu+WZqDwvbGk+CjxsaT7nnLzpj6HjgIHliqnogb3lmajjgIHlgYfniZk8ZGl2IGNsYXNz"+
-"PSJub3RlIj7oqJjlvpfluLbnm5Loo53vvIzmiYvooZPliY3opoHpmaTkvY48L2Rpdj48L2xpPgo8bGk+5bCR6YeP54++6YeRPGRp"+
-"diBjbGFzcz0ibm90ZSI+6LK36Zuc54mp44CB5pCt6LuK5Ye66Zmi55SoPC9kaXY+PC9saT4KPGxpPuWAi+S6uuWom+aogueJqeWT"+
-"gTwvbGk+CjwvdWw+PC9kaXY+CjwvZGl2Pgo8ZGl2IGNsYXNzPSJyb3dzIj4KPGRpdiBjbGFzcz0ibWluaSI+PGgzPuemgemjn+aP"+
-"kOmGkjwvaDM+PHA+5omL6KGT5YmN56aB6aOf56aB5rC05pmC6ZaT6Lef6Yar55Sf5oyH56S677yM5ZSU5aW96Ieq5bex5Lyw77yb"+
-"5ZSU6IKv5a6a5bCx5YWI5omT6Zu76Kmx5ZWP6Yar6Zmi44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJtaW5pIj48aDM+5Ye66Zmi"+
-"5a6J5o6SPC9oMz48cD7poJDlhYjlronmjpLpgorlgIvmjqXlh7rpmaLvvIzoqJjkvY7opoboqLrml6XmnJ/vvJvpurvphonlvozl"+
-"lJTlpb3oh6rlt7Hmj7jou4rjgII8L3A+PC9kaXY+CjwvZGl2Pgo8ZGl2IGNsYXNzPSJ3YXJuIj48Yj7lsI/mj5DphpLvvJo8L2I+"+
-"6LK06YeN54mp5ZOB55uh6YeP5ZSU5aW95bi25YWl6Zmi44CC5Ye66Zmi5pmC6KiY5b6X5pSe6b2K5pS25pOa5q2j5pys44CB5pS2"+
-"6LK75Zau44CB5Ye66Zmi57SZ5ZCM55eF5YGH6K2J5piO77yM5b2x55u455WZ5bqV77yM5LmL5b6M57Si5YSf5pyD55So5b6X6JGX"+
-"44CCPC9kaXY+CjxkaXYgY2xhc3M9InNpZ24iPuS9oOeahOS/nemaqueQhuiyoemhp+WVj++8mu+8iOWQjOS6i+Wnk+WQje+8iTwv"+
-"ZGl2Pgo8ZGl2IGNsYXNzPSJmb290Ij48c3Bhbj7lhaXpmaLlsI/osrzlo6s8L3NwYW4+PHNwYW4+MSAvIDE8L3NwYW4+PC9kaXY+"+
-"CjwvZGl2Pgo8L2JvZHk+PC9odG1sPgo=",
+"cz0icGFnZSI+CjxkaXYgY2xhc3M9ImhlYWQiPjxkaXYgY2xhc3M9ImsiPkRCIEJST1Mgwrcg5a6i5oi25bCP5YaK5a2QPC9kaXY+"+
+"PGgxPuWFpemZouWwj+iyvOWjqzwvaDE+CjxwPuWFpemZouWJjeWFiOWwjeS4gOWwje+8jOW4tum9iuaWh+S7tuWQjOWAi+S6uueJ"+
+"qeWTge+8jOWuieW/g+WFpemZouOAgemghuWIqeWHuumZouOAgjwvcD48L2Rpdj4KPGRpdj48c3BhbiBjbGFzcz0icGlsbCI+5YWl"+
+"6Zmi5rqW5YKZPC9zcGFuPjwvZGl2Pgo8aDI+5YWl6Zmi5pmC6KuL5bi25YKZPC9oMj4KPHAgY2xhc3M9ImludHJvIj7ku6XkuIvm"+
+"lofku7blkIznianlk4Hlu7rorbDlhaXpmaLnlbbml6XkuIDkvbXluLbpvYrvvIzpgb/lhY3kvoblm57oo5zkuqTjgII8L3A+Cjxk"+
+"aXYgY2xhc3M9ImNvbHMiPgo8ZGl2IGNsYXNzPSJjYXJkIGdyZWVuIj48aDM+6K2J5Lu25Y+K6Yar55mC5paH5Lu2PC9oMz48dWw+"+
+"CjxsaT7pppnmuK/ouqvku73orYnvvI/orbfnhafvvI/lhbbku5borYnmmI7mlofku7Y8L2xpPgo8bGk+5YWl6Zmi5L+hPC9saT4K"+
+"PGxpPuacjeeUqOS4reeahOiXpeeJqeWPiuWAi+S6uumGq+eZguWEgOWZqDwvbGk+CjxsaT7nm7jpl5znmoTphqvnmYLmqqLmn6Xl"+
+"oLHlkYrlj4rlupXniYc8L2xpPgo8bGk+5L+h55So5Y2h77yP5LuY5qy+5pa55byPPC9saT4KPGxpPuS/nemaquWNoeaIluiAheS/"+
+"neWWruizh+aWmTxkaXYgY2xhc3M9Im5vdGUiPuWFpemZoueZu+iomOWQjOaMiemHkeimgeeUqDwvZGl2PjwvbGk+CjxsaT7nt4rm"+
+"gKXoga/ntaHkurrlp5PlkI3lj4rpm7voqbE8ZGl2IGNsYXNzPSJub3RlIj7lr6vkvY7kv77phqvpmaLvvIzmiYvooZPmnJ/plpPo"+
+"ga/ntaHnlKg8L2Rpdj48L2xpPgo8bGk+6Jel54mp5pWP5oSf6LOH5paZ5ZCM6ZW35pyf55eF5oKj57SA6YyEPGRpdiBjbGFzcz0i"+
+"bm90ZSI+5YWl6Zmi5pmC6KaB5ZCR6Yar6K235Lq65ZOh6Kyb5riFPC9kaXY+PC9saT4KPC91bD48L2Rpdj4KPGRpdiBjbGFzcz0i"+
+"Y2FyZCI+PGgzPuWAi+S6uueJqeWTgTwvaDM+PHVsPgo8bGk+6YGp6YeP5Y+j572pPC9saT4KPGxpPuWFp+iho+iksuOAgeedoeih"+
+"o+iksuWPiuaLlumeizwvbGk+CjxsaT7niZnoho/jgIHniZnliLfjgIHmr5vlt748ZGl2IGNsYXNzPSJub3RlIj7vvIjphqvpmaLm"+
+"nInmj5DkvpvvvIzlj6/mjInlgIvkurrpnIDopoHmlJzluLbvvIk8L2Rpdj48L2xpPgo8bGk+5rC05p2v77yP5pqW5rC05aO6PC9s"+
+"aT4KPGxpPumbu+ipse+8j+W5s+adv+WFhembu+WZqDwvbGk+CjxsaT7nnLzpj6HjgIHliqnogb3lmajjgIHlgYfniZk8ZGl2IGNs"+
+"YXNzPSJub3RlIj7oqJjlvpfluLbnm5Loo53vvIzmiYvooZPliY3opoHpmaTkvY48L2Rpdj48L2xpPgo8bGk+5bCR6YeP54++6YeR"+
+"PGRpdiBjbGFzcz0ibm90ZSI+6LK36Zuc54mp44CB5pCt6LuK5Ye66Zmi55SoPC9kaXY+PC9saT4KPGxpPuWAi+S6uuWom+aogueJ"+
+"qeWTgTwvbGk+CjwvdWw+PC9kaXY+CjwvZGl2Pgo8ZGl2IGNsYXNzPSJyb3dzIj4KPGRpdiBjbGFzcz0ibWluaSI+PGgzPuemgemj"+
+"n+aPkOmGkjwvaDM+PHA+5omL6KGT5YmN56aB6aOf56aB5rC05pmC6ZaT6Lef6Yar55Sf5oyH56S677yM5ZSU5aW96Ieq5bex5Lyw"+
+"77yb5ZSU6IKv5a6a5bCx5YWI5omT6Zu76Kmx5ZWP6Yar6Zmi44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJtaW5pIj48aDM+5Ye6"+
+"6Zmi5a6J5o6SPC9oMz48cD7poJDlhYjlronmjpLpgorlgIvmjqXlh7rpmaLvvIzoqJjkvY7opoboqLrml6XmnJ/vvJvpurvphonl"+
+"vozllJTlpb3oh6rlt7Hmj7jou4rjgII8L3A+PC9kaXY+CjwvZGl2Pgo8ZGl2IGNsYXNzPSJ3YXJuIj48Yj7lsI/mj5DphpLvvJo8"+
+"L2I+6LK06YeN54mp5ZOB55uh6YeP5ZSU5aW95bi25YWl6Zmi44CC5Ye66Zmi5pmC6KiY5b6X5pSe6b2K5pS25pOa5q2j5pys44CB"+
+"5pS26LK75Zau44CB5Ye66Zmi57SZ5ZCM55eF5YGH6K2J5piO77yM5b2x55u455WZ5bqV77yM5LmL5b6M57Si5YSf5pyD55So5b6X"+
+"6JGX44CCPC9kaXY+CjxkaXYgY2xhc3M9InNpZ24iPuS9oOeahOS/nemaqueQhuiyoemhp+WVj++8mu+8iOWQjOS6i+Wnk+WQje+8"+
+"iTwvZGl2Pgo8ZGl2IGNsYXNzPSJmb290Ij48c3Bhbj7lhaXpmaLlsI/osrzlo6s8L3NwYW4+PHNwYW4+MSAvIDE8L3NwYW4+PC9k"+
+"aXY+CjwvZGl2Pgo8L2JvZHk+PC9odG1sPgo=",
 colonoscopy:
 "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InpoLUhhbnQtSEsiPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPG1ldGEg"+
 "bmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xIj4KPHRpdGxlPuWkp+iF"+
@@ -9384,48 +9385,94 @@ travel:
 "aXplOjExcHR9Ci5mb290e21hcmdpbi10b3A6YXV0bztwYWRkaW5nLXRvcDo0bW07Ym9yZGVyLXRvcDoxcHggc29saWQgI2NmZTNk"+
 "NDtjb2xvcjojODg4O2ZvbnQtc2l6ZTo5cHQ7ZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVufQo8L3N0"+
 "eWxlPjwvaGVhZD48Ym9keT4KPGRpdiBjbGFzcz0icGFnZSI+CjxkaXYgY2xhc3M9ImhlYWQiPjxkaXYgY2xhc3M9ImsiPkRCIEJS"+
-"T1M8L2Rpdj48aDE+5peF6YGK5bCP6LK85aOrPC9oMT48cD7lh7rnmbzliY3mupblgpnlpb3vvIzml4XpgJTlronlv4PllbI8L3A+"+
-"PC9kaXY+CjxkaXYgY2xhc3M9ImNvbHMiPgo8ZGl2IGNsYXNzPSJjYXJkIj48aDI+5peF6KGM5bi25ZWy5LmcPC9oMj4KPGRpdiBj"+
-"bGFzcz0iaXRlbSI+PGgzPuitieS7tuaWh+S7tjwvaDM+PHA+6K2354Wn44CB57C96K2J44CB5qmf56Wo6YWS5bqX6LOH5paZ77yb"+
-"5b2x5Y2w77yP5b2x55u45YKZ5Lu95YiG6ZaL5a2Y5pS+PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6Yyi5ZCM5Y2h"+
-"PC9oMz48cD7lsJHph4/nlbblnLDnj77ph5HjgIHkv6HnlKjljaHvvJvpgJrnn6XpioDooYzlpJbpgYrvvIzoqJjkvY7loLHlpLHn"+
-"hrHnt5o8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ol6XnianlgaXlurc8L2gzPjxwPuW4uOeUqOiXpei3n+i6q+W4"+
-"tu+8iOmAo+iXpeiii++8j+iZleaWue+8ie+8jOWUlOWlveWvhOiJmTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPumb"+
-"u+WtkOeUqOWTgTwvaDM+PHA+5YWF6Zu75Zmo44CB6L2J5o+S44CB6KGM5YuV6Zu75rqQ77yI6Lef6Lqr77yM5ZSU5a+E6ImZ77yJ"+
-"PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6KGj54mp55So5ZOBPC9oMz48cD7lpKnmsKPlkIjpganooaPnianjgIHl"+
-"vozlgpnkuIDlpZfmlL7miYvmj5DooYzmnY48L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ph43opoHos4fmlpk8L2gz"+
-"PjxwPue3iuaApeiBr+e1oeS6uuOAgemFkuW6l+WcsOWdgOOAgeS/nemaquWFrOWPuDI05bCP5pmC54ax57ea5a2Y5YWl5omL5qmf"+
-"PC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+55uu55qE5Zyw6LOH5paZPC9oMz48cD7mn6XlpKnmsKPjgIHmj5LpoK3l"+
-"iLblvI/jgIHnlbblnLDnt4rmgKXpm7voqbHlkIzpoJjkuovppKjos4fmlpk8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxo"+
-"Mz7nj77ph5HliIbplovmlL48L2gzPjxwPuePvumHkeWQjOWNoeWIhuWFqeWAi+WcsOaWueaUvu+8jOWUlOWlveWFqOmDqOaUvuWQ"+
-"jOS4gOmKgOWMhTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWwj+aci+WPi++8j+mVt+iAhTwvaDM+PHA+6Zu26aOf"+
-"44CB5rC05qi944CB5b6M5YKZ6KGj54mp77yb6ZW36ICF6Jel54mp5ZCM6Yar55mC57SA6YyE6Lef6LqrPC9wPjwvZGl2Pgo8L2Rp"+
-"dj4KPGRpdiBjbGFzcz0iY2FyZCI+PGgyPuaXhemBiuS/neimgeeVmeaEjzwvaDI+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lub7m"+
-"mYLosrfmnIDlpb08L2gzPjxwPuWHuueZvOWJjTYw5pel6ZaL5aeL5Y+v5Lul6LK377yM6KGM56iL5LiA56K65a6a5bCx6LK35pyA"+
-"56mp6Zmj77yM5Y+W5raI6KGM56iL562J5L+d6Zqc6LaK5pep55Sf5pWI77yb5Ye655m86Zui5riv5YmN6KaB6LK35aW944CCPC9w"+
-"PjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6LK35LmL5YmN6KaB5rqW5YKZPC9oMz48cD7lh7rnmbzvvI/lm57nqIvml6Xm"+
-"nJ/jgIHnm67nmoTlnLDjgIHlkIzooYzkurrlp5PlkI3lkIzlh7rnlJ/ml6XmnJ/jgIHorbfnhafos4fmlpnvvJvmqZ/npajphZLl"+
-"upfph5HpoY3jgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ntKLlhJ/mnJ/pmZA8L2gzPjxwPuS6i+aVheW+jDMw"+
-"5pel5YWn6YGe5Lqk57Si5YSf77yb5paH5Lu25q2j5pys5L+d55WZ6Iez5bCROTDml6XvvIzkv53pmqrlhazlj7jopoHmsYLmmYLo"+
-"poHkuqTjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7phqvnmYLntKLlhJ88L2gzPjxwPumGq+eUn+e0me+8j+mG"+
-"q+eZguWgseWRiu+8iOimgeacieiouuaWt++8ieOAgeato+W8j+aUtuaTmuOAgeWFpemZouWHuumZoue0me+8m+W3suacieeXheeX"+
-"h+WkmuaVuOWUlOWMheOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuihjOeoi+WPlua2iO+8j+W7tuiqpDwvaDM+"+
-"PHA+6Iiq56m65YWs5Y+45Y+W5raI77yP5bu26Kqk6K2J5piO77yI6Ki75piO5Y6f5Zug5ZCM5pmC6ZaT77yJ44CB55m75qmf6K2J"+
-"44CB5qmf56Wo6YWS5bqX5pS25pOa44CB6YCA5qy+6K2J5piO44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6KGM"+
-"5p2O6YG65aSx77yP5pCN5aOe77yP5bu26KqkPC9oMz48cD7ljbPloLTlkJHoiKrnqbrlhazlj7jmlJ7mm7jpnaLorYnmmI7vvJvo"+
-"oqvnm5zopoEyNOWwj+aZguWFp+WgseitpuaUnuWgseWRiu+8m+S/neeVmeihjOadjueJjOOAgeebuOeJh+OAgeizvOiyt++8j+e2"+
-"reS/ruaUtuaTmuOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWAi+S6uuiyoeeJqeiiq+ebnDwvaDM+PHA+MjTl"+
-"sI/mmYLlhafloLHorabjgIHorabmlrnloLHlkYrjgIHos7zosrfmlLbmk5rvvJvnj77ph5HvvI/orYnku7bpgbrlpLHnlZnmhI/k"+
-"uIrpmZDjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lgIvkurrosqzku7s8L2gzPjxwPuitpuaWue+8j+aciemX"+
-"nOapn+ani+WgseWRiuOAgeWwjeaWuee0ouWEn+aWh+S7tuOAgeS7mOasvuaUtuaTmu+8m+WUlOWlveengeS4i+aJv+iqjeiyrOS7"+
-"u++8jOWFiOmAmuefpeS/nemaquWFrOWPuOOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuWkp+WQieWIqeaYr+WH"+
-"uuS6izwvaDM+PHA+5a6J5YWo56ys5LiA77yM5YWI5rGC6Yar77yP5aCx6K2m77yb55uh5b+r5omTMjTlsI/mmYLnt4rmgKXnhrHn"+
-"t5rloLHmoYjvvIzot5/mjIfnpLrkv53nlZnmlofku7bjgII8L3A+PC9kaXY+CjwvZGl2Pgo8L2Rpdj4KPGRpdiBjbGFzcz0ic2ln"+
-"biI+5L2g55qE5L+d6Zqq55CG6LKh6aGn5ZWP77yaPC9kaXY+CjxkaXYgY2xhc3M9ImZvb3QiPjxzcGFuPuaXhemBiuWwj+iyvOWj"+
-"qzwvc3Bhbj48c3Bhbj7os4fmlpnlj6rkvpvlj4PogIPvvIzkv53pmpzku6Xkv53llq7mop3mrL7ngrrmupY8L3NwYW4+PC9kaXY+"+
-"CjwvZGl2Pgo8L2JvZHk+PC9odG1sPgo="
+"T1Mgwrcg5a6i5oi25bCP5YaK5a2QPC9kaXY+PGgxPuaXhemBiuWwj+iyvOWjqzwvaDE+PHA+5Ye655m85YmN5rqW5YKZ5aW977yM"+
+"5peF6YCU5a6J5b+D5ZWyPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJjb2xzIj4KPGRpdiBjbGFzcz0iY2FyZCI+PGgyPuaXheihjOW4"+
+"tuWVsuS5nDwvaDI+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7orYnku7bmlofku7Y8L2gzPjxwPuitt+eFp+OAgeewveitieOAgeap"+
+"n+elqOmFkuW6l+izh+aWme+8m+W9seWNsO+8j+W9seebuOWCmeS7veWIhumWi+WtmOaUvjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0i"+
+"aXRlbSI+PGgzPumMouWQjOWNoTwvaDM+PHA+5bCR6YeP55W25Zyw54++6YeR44CB5L+h55So5Y2h77yb6YCa55+l6YqA6KGM5aSW"+
+"6YGK77yM6KiY5L2O5aCx5aSx54ax57eaPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6Jel54mp5YGl5bq3PC9oMz48"+
+"cD7luLjnlKjol6Xot5/ouqvluLbvvIjpgKPol6XooovvvI/omZXmlrnvvInvvIzllJTlpb3lr4ToiZk8L3A+PC9kaXY+CjxkaXYg"+
+"Y2xhc3M9Iml0ZW0iPjxoMz7pm7vlrZDnlKjlk4E8L2gzPjxwPuWFhembu+WZqOOAgei9ieaPkuOAgeihjOWLlembu+a6kO+8iOi3"+
+"n+i6q++8jOWUlOWvhOiJme+8iTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuiho+eJqeeUqOWTgTwvaDM+PHA+5aSp"+
+"5rCj5ZCI6YGp6KGj54mp44CB5b6M5YKZ5LiA5aWX5pS+5omL5o+Q6KGM5p2OPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48"+
+"aDM+6YeN6KaB6LOH5paZPC9oMz48cD7nt4rmgKXoga/ntaHkurrjgIHphZLlupflnLDlnYDjgIHkv53pmqrlhazlj7gyNOWwj+aZ"+
+"gueGsee3muWtmOWFpeaJi+apnzwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuebrueahOWcsOizh+aWmTwvaDM+PHA+"+
+"5p+l5aSp5rCj44CB5o+S6aCt5Yi25byP44CB55W25Zyw57eK5oCl6Zu76Kmx5ZCM6aCY5LqL6aSo6LOH5paZPC9wPjwvZGl2Pgo8"+
+"ZGl2IGNsYXNzPSJpdGVtIj48aDM+54++6YeR5YiG6ZaL5pS+PC9oMz48cD7nj77ph5HlkIzljaHliIblhanlgIvlnLDmlrnmlL7v"+
+"vIzllJTlpb3lhajpg6jmlL7lkIzkuIDpioDljIU8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lsI/mnIvlj4vvvI/p"+
+"lbfogIU8L2gzPjxwPumbtumjn+OAgeawtOaoveOAgeW+jOWCmeiho+eJqe+8m+mVt+iAheiXpeeJqeWQjOmGq+eZgue0gOmMhOi3"+
+"n+i6qzwvcD48L2Rpdj4KPC9kaXY+CjxkaXYgY2xhc3M9ImNhcmQiPjxoMj7ml4XpgYrkv53opoHnlZnmhI88L2gyPgo8ZGl2IGNs"+
+"YXNzPSJpdGVtIj48aDM+5bm+5pmC6LK35pyA5aW9PC9oMz48cD7lh7rnmbzliY02MOaXpemWi+Wni+WPr+S7peiyt++8jOihjOeo"+
+"i+S4gOeiuuWumuWwseiyt+acgOepqemZo++8jOWPlua2iOihjOeoi+etieS/nemanOi2iuaXqeeUn+aViO+8m+WHuueZvOmboua4"+
+"r+WJjeimgeiyt+WlveOAgjwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPuiyt+S5i+WJjeimgea6luWCmTwvaDM+PHA+"+
+"5Ye655m877yP5Zue56iL5pel5pyf44CB55uu55qE5Zyw44CB5ZCM6KGM5Lq65aeT5ZCN5ZCM5Ye655Sf5pel5pyf44CB6K2354Wn"+
+"6LOH5paZ77yb5qmf56Wo6YWS5bqX6YeR6aGN44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+57Si5YSf5pyf6ZmQ"+
+"PC9oMz48cD7kuovmlYXlvowzMOaXpeWFp+mBnuS6pOe0ouWEn++8m+aWh+S7tuato+acrOS/neeVmeiHs+WwkTkw5pel77yM5L+d"+
+"6Zqq5YWs5Y+46KaB5rGC5pmC6KaB5Lqk44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+6Yar55mC57Si5YSfPC9o"+
+"Mz48cD7phqvnlJ/ntJnvvI/phqvnmYLloLHlkYrvvIjopoHmnInoqLrmlrfvvInjgIHmraPlvI/mlLbmk5rjgIHlhaXpmaLlh7rp"+
+"maLntJnvvJvlt7LmnInnl4Xnl4flpJrmlbjllJTljIXjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7ooYznqIvl"+
+"j5bmtojvvI/lu7boqqQ8L2gzPjxwPuiIquepuuWFrOWPuOWPlua2iO+8j+W7tuiqpOitieaYju+8iOiou+aYjuWOn+WboOWQjOaZ"+
+"gumWk++8ieOAgeeZu+apn+itieOAgeapn+elqOmFkuW6l+aUtuaTmuOAgemAgOasvuitieaYjuOAgjwvcD48L2Rpdj4KPGRpdiBj"+
+"bGFzcz0iaXRlbSI+PGgzPuihjOadjumBuuWkse+8j+aQjeWjnu+8j+W7tuiqpDwvaDM+PHA+5Y2z5aC05ZCR6Iiq56m65YWs5Y+4"+
+"5pSe5pu46Z2i6K2J5piO77yb6KKr55uc6KaBMjTlsI/mmYLlhafloLHorabmlJ7loLHlkYrvvJvkv53nlZnooYzmnY7niYzjgIHn"+
+"m7jniYfjgIHos7zosrfvvI/ntq3kv67mlLbmk5rjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lgIvkurrosqHn"+
+"ianooqvnm5w8L2gzPjxwPjI05bCP5pmC5YWn5aCx6K2m44CB6K2m5pa55aCx5ZGK44CB6LO86LK35pS25pOa77yb54++6YeR77yP"+
+"6K2J5Lu26YG65aSx55WZ5oSP5LiK6ZmQ44CCPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+5YCL5Lq66LKs5Lu7PC9o"+
+"Mz48cD7orabmlrnvvI/mnInpl5zmqZ/mp4vloLHlkYrjgIHlsI3mlrnntKLlhJ/mlofku7bjgIHku5jmrL7mlLbmk5rvvJvllJTl"+
+"pb3np4HkuIvmib/oqo3osqzku7vvvIzlhYjpgJrnn6Xkv53pmqrlhazlj7jjgII8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0i"+
+"PjxoMz7lpKflkInliKnmmK/lh7rkuos8L2gzPjxwPuWuieWFqOesrOS4gO+8jOWFiOaxgumGq++8j+Wgseitpu+8m+eboeW/q+aJ"+
+"kzI05bCP5pmC57eK5oCl54ax57ea5aCx5qGI77yM6Lef5oyH56S65L+d55WZ5paH5Lu244CCPC9wPjwvZGl2Pgo8L2Rpdj4KPC9k"+
+"aXY+CjxkaXYgY2xhc3M9InNpZ24iPuS9oOeahOS/nemaqueQhuiyoemhp+WVj++8mjwvZGl2Pgo8ZGl2IGNsYXNzPSJmb290Ij48"+
+"c3Bhbj7ml4XpgYrlsI/osrzlo6s8L3NwYW4+PHNwYW4+6LOH5paZ5Y+q5L6b5Y+D6ICD77yM5L+d6Zqc5Lul5L+d5Zau5qKd5qy+"+
+"54K65rqWPC9zcGFuPjwvZGl2Pgo8L2Rpdj4KPC9ib2R5PjwvaHRtbD4K",
+mpf:
+"PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InpoLUhhbnQiPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPHRpdGxlPuW8"+
+"t+epjemHkeWDseS4u+mWi+eri+aItuWPozwvdGl0bGU+CjxzdHlsZT4KQHBhZ2V7c2l6ZTpBNDttYXJnaW46MH0KKntib3gtc2l6"+
+"aW5nOmJvcmRlci1ib3g7cHJpbnQtY29sb3ItYWRqdXN0OmV4YWN0Oy13ZWJraXQtcHJpbnQtY29sb3ItYWRqdXN0OmV4YWN0fQpi"+
+"b2R5e21hcmdpbjowO2ZvbnQtZmFtaWx5OidOb3RvIFNhbnMgQ0pLIFRDJywnTm90byBTYW5zIFRDJyxzYW5zLXNlcmlmO2NvbG9y"+
+"OiMyMjJ9Ci5wYWdle21pbi1oZWlnaHQ6Mjk3bW07cGFkZGluZzoxMm1tIDEzbW0gMTBtbTtkaXNwbGF5OmZsZXg7ZmxleC1kaXJl"+
+"Y3Rpb246Y29sdW1ufQouaGVhZHtiYWNrZ3JvdW5kOiMwMDY5M0M7Y29sb3I6I2ZmZjtib3JkZXItcmFkaXVzOjVtbTtwYWRkaW5n"+
+"OjUuNW1tIDdtbX0KLmhlYWQgLmt7Zm9udC1zaXplOjEwcHQ7bGV0dGVyLXNwYWNpbmc6MnB4O29wYWNpdHk6Ljg1fQouaGVhZCBo"+
+"MXttYXJnaW46MW1tIDA7Zm9udC1zaXplOjI2cHR9Ci5oZWFkIHB7bWFyZ2luOjA7Zm9udC1zaXplOjExLjVwdH0KLmNvbHN7ZGlz"+
+"cGxheTpncmlkO2dyaWQtdGVtcGxhdGUtY29sdW1uczoxZnIgMWZyO2dhcDo0bW07bWFyZ2luLXRvcDo1bW19Ci5jYXJke2JvcmRl"+
+"cjoxcHggc29saWQgI2NmZTNkNDtib3JkZXItcmFkaXVzOjRtbTtwYWRkaW5nOjRtbSA0LjVtbTtiYWNrZ3JvdW5kOiNmOWZhZmJ9"+
+"Ci5jYXJkIGgye2JhY2tncm91bmQ6IzAwNjkzQztjb2xvcjojZmZmO3RleHQtYWxpZ246Y2VudGVyO2JvcmRlci1yYWRpdXM6M21t"+
+"O3BhZGRpbmc6Mi4ybW07bWFyZ2luOjAgMCAzbW07Zm9udC1zaXplOjE1cHR9Ci5zZWN7YmFja2dyb3VuZDojRTNGMEU3O2NvbG9y"+
+"OiMwMDVCMkU7Zm9udC13ZWlnaHQ6NzAwO2JvcmRlci1yYWRpdXM6Mm1tO3BhZGRpbmc6MS42bW0gM21tO21hcmdpbjozbW0gMCAx"+
+"bW07Zm9udC1zaXplOjExcHR9Ci5zZWM6Zmlyc3Qtb2YtdHlwZXttYXJnaW4tdG9wOjB9Ci5pdGVte3BhZGRpbmc6Mm1tIDA7Ym9y"+
+"ZGVyLWJvdHRvbToxcHggc29saWQgI2UzZWNlNX0KLml0ZW06bGFzdC1jaGlsZHtib3JkZXItYm90dG9tOm5vbmV9Ci5pdGVtIGgz"+
+"e2NvbG9yOiMwMDVCMkU7Zm9udC1zaXplOjExLjVwdDttYXJnaW46MCAwIDFtbX0KLml0ZW0gaDM6OmJlZm9yZXtjb250ZW50OiLi"+
+"nJMgIn0KLml0ZW0gcHtmb250LXNpemU6MTBwdDtsaW5lLWhlaWdodDoxLjU7Y29sb3I6IzQ0NDttYXJnaW46MH0KLnNpZ257bWFy"+
+"Z2luLXRvcDo1bW07Zm9udC1zaXplOjExcHR9Ci5mb290e21hcmdpbi10b3A6YXV0bztwYWRkaW5nLXRvcDo0bW07Ym9yZGVyLXRv"+
+"cDoxcHggc29saWQgI2NmZTNkNDtjb2xvcjojODg4O2ZvbnQtc2l6ZTo5cHQ7ZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpz"+
+"cGFjZS1iZXR3ZWVufQo8L3N0eWxlPjwvaGVhZD48Ym9keT4KPGRpdiBjbGFzcz0icGFnZSI+CjxkaXYgY2xhc3M9ImhlYWQiPjxk"+
+"aXYgY2xhc3M9ImsiPkRCIEJST1Mgwrcg5a6i5oi25bCP5YaK5a2QPC9kaXY+PGgxPuW8t+epjemHkeWDseS4u+mWi+eri+aItuWP"+
+"ozwvaDE+PHA+5omA6ZyA6KGo5qC85Y+K5paH5Lu277yM5LiA5qyh5YKZ6b2KPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJjb2xzIj4K"+
+"PGRpdiBjbGFzcz0iY2FyZCI+PGgyPuWQjOS6i+mcgOimgeihqOagvDwvaDI+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz5FUkE8L2gz"+
+"PjxwPuWDseS4u+WPg+iIh+WNlOitsDwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPlJFRUE8L2gzPjxwPuaIkOWToeeZ"+
+"u+iomOihqOagvDwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPkREQTwvaDM+PHA+55u05o6l5LuY5qy+5o6I5qyKPC9w"+
+"PjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+UlM8L2gzPjxwPuS7mOasvue1kOeul+abuDwvcD48L2Rpdj4KPGRpdiBjbGFz"+
+"cz0iaXRlbSI+PGgzPuiRo+S6i+acg+axuuitsOabuDwvaDM+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7njbLmjojmrIrk"+
+"u6PooajlkI3llq48L2gzPjxwPueNsuaOiOasiuS7o+ihqOihjOS6i+aIluewveWQjeeahOS6uuWToeWQjeWWrjwvcD48L2Rpdj4K"+
+"PGRpdiBjbGFzcz0iaXRlbSI+PGgzPklGRjwvaDM+PHA+5by356mN6YeR5Lit5LuL5Lq65bGl6KGM6IG35YuZ6KGo5qC8PC9wPjwv"+
+"ZGl2Pgo8ZGl2IGNsYXNzPSJzZWMiPuWmguWxrOi9ieenu+ioiOWKg++8jOmhjeWklumBnuS6pDwvZGl2Pgo8ZGl2IGNsYXNzPSJp"+
+"dGVtIj48aDM+UChFKTwvaDM+PHA+5YOx5Li76LOH6YeR6L2J56e755Sz6KuL6KGoPC9wPjwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVt"+
+"Ij48aDM+6L2J56e75oiQ5ZOh5ZCN5ZauPC9oMz48L2Rpdj4KPC9kaXY+CjxkaXYgY2xhc3M9ImNhcmQiPjxoMj7lg7HkuLvpnIDo"+
+"poHmupblgpk8L2gyPgo8ZGl2IGNsYXNzPSJzZWMiPuaciemZkOWFrOWPuDwvZGl2Pgo8ZGl2IGNsYXNzPSJpdGVtIj48aDM+QlI8"+
+"L2gzPjxwPuWVhualreeZu+iomOitiTwvcD48L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPkNSPC9oMz48cD7lhazlj7joqLvl"+
+"hororYnmm7g8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7oqIjlioPnjbLmjojmrIrkurrouqvku73orYnlia/mnKw8"+
+"L2gzPjxwPklEIGNvcHk8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7mnIDmlrDlkajlubTnlLPloLHooag8L2gzPjxw"+
+"PkFubnVhbCBSZXR1cm48L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7lhazlj7jntYTnuZTnq6DnqIs8L2gzPjxwPkFy"+
+"dGljbGVzIG9mIEFzc29jaWF0aW9uPGJyPue1hOe5lOeroOeoi+Wkp+e2seWPiue0sOWJhzwvcD48L2Rpdj4KPGRpdiBjbGFzcz0i"+
+"c2VjIj7nhKHpmZDlhazlj7g8L2Rpdj4KPGRpdiBjbGFzcz0iaXRlbSI+PGgzPkJSPC9oMz48cD7llYbmpa3nmbvoqJjorYk8L3A+"+
+"PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7oqIjlioPnjbLmjojmrIrkurrouqvku73orYnlia/mnKw8L2gzPjxwPklEIGNv"+
+"cHk8L3A+PC9kaXY+CjxkaXYgY2xhc3M9Iml0ZW0iPjxoMz7llYbmpa3nmbvoqJjlhorpm7vlrZDmkZjpjIQ8L2gzPjxwPuWVhual"+
+"reeZu+iomOWGiuWFp+izh+aWmeeahOmbu+WtkOaRmOmMhDwvcD48L2Rpdj4KPC9kaXY+CjwvZGl2Pgo8ZGl2IGNsYXNzPSJzaWdu"+
+"Ij7kvaDnmoTkv53pmqrnkIbosqHpoafllY/vvJo8L2Rpdj4KPGRpdiBjbGFzcz0iZm9vdCI+PHNwYW4+5by356mN6YeR5YOx5Li7"+
+"6ZaL56uL5oi25Y+jPC9zcGFuPjxzcGFuPuizh+aWmeWPquS+m+WPg+iAg++8jOWvpumam+aJgOmcgOaWh+S7tuS7peWPl+iol+S6"+
+"uuimgeaxgueCuua6ljwvc3Bhbj48L2Rpdj4KPC9kaXY+CjwvYm9keT48L2h0bWw+Cg=="
 };
- var titles={survey:"市場調查問卷",admission:"入院小貼士",colonoscopy:"大腸鏡檢查須知及餐單",claims:"索償文件清單",tax:"扣稅三寶及薪俸稅計算機",travel:"旅遊小貼士"};
+ var titles={survey:"市場調查問卷",admission:"入院小貼士",colonoscopy:"大腸鏡檢查須知及餐單",claims:"索償文件清單",tax:"扣稅三寶及薪俸稅計算機",travel:"旅遊小貼士",mpf:"強積金僱主開立戶口"};
  var b64=data[key]; if(!b64)return;
  var bin=atob(b64),bytes=new Uint8Array(bin.length);
  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
