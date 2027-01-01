@@ -4587,9 +4587,18 @@ const firestoreDb = getFirestore(firebaseApp);
   }
 
   window.addEventListener("error", function (event) {
-    if (event && event.message) {
-      renderFallbackRecovery(event);
-    }
+    // 只處理本頁自己程式嘅錯誤。第三方跨域 script（例如 Firebase CDN）
+    // 喺 Safari 只會報「Script error.」而冇檔名，唔可以因為咁就成頁入安全模式；
+    // 本頁渲染錯誤已經由 renderCurrentPage 嘅 try/catch 處理。
+    if (!event || !event.message) return;
+    if (event.message === "Script error." || event.message === "Script error") return;
+    var fn = event.filename || "";
+    if (!fn) return;
+    try {
+      var u = new URL(fn, location.href);
+      if (u.origin !== location.origin) return;
+    } catch (e) { return; }
+    renderFallbackRecovery(event);
   });
 
   try {
@@ -4602,7 +4611,7 @@ const firestoreDb = getFirestore(firebaseApp);
 
   // 主畫面 app 自動更新：每次開頁／返嚟前台，繞過快取檢查網上版本，
   // 發現新版自動載入新版，唔使同事刪書簽重加。每次 upload 必須改 APP_VERSION。
-  var APP_VERSION = "20261231-1305";
+  var APP_VERSION = "20270101-1145";
   var lastVersionCheck = 0;
   function checkForUpdate() {
     if (typeof location === "undefined" || location.protocol === "file:") return;
